@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -33,7 +34,7 @@ class SendTabVm {
   final Future<void> Function(BuildContext context, {UsbLink? usbLink}) onTapAddress;
   final Future<void> Function(BuildContext context) onTapFavorite;
   final Future<void> Function(BuildContext context, SendMode mode) onTapSendMode;
-  final Future<void> Function(BuildContext context, Device device) onTapDevice;
+  final Future<void> Function(BuildContext context, Device device, {bool Function()? authorized}) onTapDevice;
   final Future<void> Function(BuildContext context, Device device) onTapDeviceMultiSend;
 
   const SendTabVm({
@@ -146,7 +147,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         ref.notifier(sendProvider).clearAllSessions();
       }
     },
-    onTapDevice: (context, device) async {
+    onTapDevice: (context, device, {authorized}) async {
       var files = selectedFiles;
       if (files.isEmpty) {
         await AddFileDialog.open(
@@ -157,7 +158,10 @@ final sendTabVmProvider = ViewProvider((ref) {
 
       files = ref.read(selectedSendingFilesProvider);
 
-      if (files.isEmpty) {
+      if (files.isEmpty || !context.mounted) return;
+      // The account, process or listening port may change while picking files.
+      if (authorized != null && !authorized()) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.up.update)));
         return;
       }
 

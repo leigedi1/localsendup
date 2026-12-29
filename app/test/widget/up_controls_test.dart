@@ -37,7 +37,7 @@ void main() {
             body: Column(
               children: [
                 const AccountButton(expanded: false),
-                OnlinePanel(onDevice: (_) async => fail('No device paired')),
+                OnlinePanel(onDevice: (_, _) async => fail('No device paired')),
               ],
             ),
           ),

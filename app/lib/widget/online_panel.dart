@@ -20,6 +20,20 @@ class _Online extends ChangeNotifier {
   String? exe;
   String? user;
   int? _account;
+  int? _pid;
+
+  bool canSend(OnlinePeer selected, int generation) {
+    final path = exe;
+    final pid = _pid;
+    return enabled &&
+        generation == _generation &&
+        secure &&
+        path != null &&
+        pid != null &&
+        peers.any((p) => p.ready && p.device.port == selected.device.port && p.device.fingerprint == selected.device.fingerprint) &&
+        ownsTunnel(path, pid, selected.device.port);
+  }
+
   bool enabled = false;
   bool _connectAfterLogin = false;
   bool busy = false;
@@ -45,6 +59,7 @@ class _Online extends ChangeNotifier {
       _timer?.cancel();
       user = null;
       _account = null;
+      _pid = null;
     }
     notifyListeners();
   }
@@ -119,9 +134,14 @@ class _Online extends ChangeNotifier {
       _pending = null;
       _misses = 0;
       error = null;
-      final id = reply['account'];
-      final name = reply['username'];
-      if (id is int && id > 0 && name is String && name.isNotEmpty) {
+      final id = reply.account;
+      final name = reply.username;
+      if (_pid != null && _pid != reply.pid) {
+        cancel(true);
+        return;
+      }
+      _pid = reply.pid;
+      if (id > 0) {
         if (_account != null && _account != id) {
           cancel(true);
           return;
@@ -129,7 +149,7 @@ class _Online extends ChangeNotifier {
         _loginTimeout?.cancel();
         _account = id;
         user = name;
-        if (_connectAfterLogin && reply['status'] == 'ready') {
+        if (_connectAfterLogin && reply.status == 'ready') {
           _connectAfterLogin = false;
           if (secure) {
             enabled = true;
@@ -137,12 +157,12 @@ class _Online extends ChangeNotifier {
             error = t.up.requiresTls;
           }
         }
-      } else if (_account != null && reply['status'] == 'login') {
+      } else if (_account != null && reply.status == 'login') {
         cancel(true);
         error = t.up.auth;
       }
-      if (reply['status'] == 'error') error = t.up.failedAuth;
-      peers = enabled && id == _account && user != null ? OnlinePeer.parse(reply, me.fingerprint) : [];
+      if (reply.status == 'error') error = t.up.failedAuth;
+      peers = enabled && id == _account && user != null ? reply.peers : [];
       notifyListeners();
     } catch (_) {
       if (generation != _generation) return;
@@ -164,7 +184,7 @@ Future<void> _launch(BuildContext context, _Online service, String action, {bool
     return;
   }
   String? path = service.exe ?? findAirhand();
-  if (path == null || !File(path).existsSync()) {
+  if (path == null || !isLocalCompanion(path)) {
     final locate = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -191,6 +211,10 @@ Future<void> _launch(BuildContext context, _Online service, String action, {bool
     path = file.path;
   }
   if (!context.mounted) return;
+  if (!isLocalCompanion(path)) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.up.update)));
+    return;
+  }
   if (action == 'online' || connectAfterLogin) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.up.background)));
   await service.start(action, path, connectAfterLogin: connectAfterLogin);
 }
@@ -282,7 +306,7 @@ class AccountButton extends StatelessWidget {
 }
 
 class OnlinePanel extends StatelessWidget {
-  final Future<void> Function(Device) onDevice;
+  final Future<void> Function(Device, bool Function()) onDevice;
   const OnlinePanel({required this.onDevice});
   @override
   Widget build(BuildContext context) {
@@ -341,7 +365,12 @@ class OnlinePanel extends StatelessWidget {
                       : t.up.punching,
                 ),
                 trailing: peer.ready ? const Icon(Icons.send_rounded) : null,
-                onTap: peer.ready ? () => onDevice(peer.device) : null,
+                onTap: peer.ready
+                    ? () {
+                        final generation = service._generation;
+                        unawaited(onDevice(peer.device, () => service.canSend(peer, generation)));
+                      }
+                    : null,
               ),
           ],
         ),

@@ -173,7 +173,8 @@ class SendTab extends StatelessWidget {
                 ),
               ),
             ],
-            if (checkPlatform([TargetPlatform.windows])) OnlinePanel(onDevice: (device) => vm.onTapDevice(context, device)),
+            if (checkPlatform([TargetPlatform.windows]))
+              OnlinePanel(onDevice: (device, authorized) => vm.onTapDevice(context, device, authorized: authorized)),
             if (checkPlatform([TargetPlatform.windows])) UsbTransferPanel(onConnect: (link) => vm.onTapAddress(context, usbLink: link)),
             Row(
               children: [

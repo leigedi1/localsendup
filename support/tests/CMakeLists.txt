@@ -10,3 +10,10 @@ target_compile_definitions(test_mtp PRIVATE NOMINMAX UNICODE _UNICODE _HAS_EXCEP
 target_compile_options(test_mtp PRIVATE /utf-8 /W4 /WX /wd4100)
 target_link_libraries(test_mtp PRIVATE PortableDeviceGuids ole32 setupapi cfgmgr32 iphlpapi ws2_32 uuid)
 add_test(NAME mtp_stream COMMAND test_mtp)
+
+add_executable(test_bridge airhand_boundary_test.cpp)
+target_compile_features(test_bridge PRIVATE cxx_std_20)
+target_compile_definitions(test_bridge PRIVATE NOMINMAX UNICODE _UNICODE _HAS_EXCEPTIONS=0)
+target_compile_options(test_bridge PRIVATE /utf-8 /W4 /WX /wd4100)
+target_link_libraries(test_bridge PRIVATE iphlpapi ws2_32 advapi32)
+add_test(NAME local_bridge COMMAND test_bridge)

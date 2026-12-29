@@ -1,6 +1,8 @@
 // The companion owns the account and QUIC. No token or password crosses
 // this pipe. Pin the running pipe server to the user's chosen installation.
+#include <winsock2.h>
 #include <windows.h>
+#include <iphlpapi.h>
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -10,11 +12,54 @@ struct Owned {
   HANDLE h;
   ~Owned(){if(h && h!=INVALID_HANDLE_VALUE) CloseHandle(h);}
 };
-bool exchange(HANDLE pipe,bool reading,void* buf,DWORD size) {
+// Do not open executables on network shares. Reject device paths, alternate
+// streams and paths redirected by junctions to another executable.
+bool localExecutable(LPCWSTR path) {
+  if (!path || !iswalpha(path[0]) || path[1] != L':' || path[2] != L'\\' ||
+      wcschr(path + 2, L':') || wcschr(path, L'/')) return false;
+  const auto base = wcsrchr(path, L'\\');
+  if (!base || _wcsicmp(base + 1, L"airhand.exe")) return false;
+  wchar_t root[] = {path[0], L':', L'\\', 0};
+  if (GetDriveTypeW(root) != DRIVE_FIXED) return false;
+  Owned file{CreateFileW(path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                         nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
+  if (file.h == INVALID_HANDLE_VALUE) return false;
+  std::vector<wchar_t> finalPath(32768);
+  const DWORD length = GetFinalPathNameByHandleW(file.h, finalPath.data(), static_cast<DWORD>(finalPath.size()), 0);
+  return length > 4 && length < finalPath.size() && !_wcsnicmp(finalPath.data(), L"\\\\?\\", 4) &&
+         !_wcsicmp(finalPath.data() + 4, path);
+}
+
+bool sameUser(HANDLE process) {
+  Owned self{nullptr}, other{nullptr};
+  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &self.h) ||
+      !OpenProcessToken(process, TOKEN_QUERY, &other.h)) return false;
+  alignas(TOKEN_USER) BYTE a[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE]{};
+  alignas(TOKEN_USER) BYTE b[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE]{};
+  DWORD length = 0;
+  return GetTokenInformation(self.h, TokenUser, a, sizeof(a), &length) &&
+         GetTokenInformation(other.h, TokenUser, b, sizeof(b), &length) &&
+         EqualSid(reinterpret_cast<TOKEN_USER*>(a)->User.Sid, reinterpret_cast<TOKEN_USER*>(b)->User.Sid);
+}
+
+bool trustedProcess(DWORD pid, LPCWSTR exe) {
+  DWORD session = 0, other = 0;
+  if (!ProcessIdToSessionId(GetCurrentProcessId(), &session) ||
+      !ProcessIdToSessionId(pid, &other) || session != other || !localExecutable(exe)) return false;
+  Owned process{OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid)};
+  std::vector<wchar_t> path(32768);
+  DWORD size = static_cast<DWORD>(path.size());
+  return process.h && sameUser(process.h) && QueryFullProcessImageNameW(process.h, 0, path.data(), &size) &&
+         !_wcsicmp(exe, path.data());
+}
+
+bool exchange(HANDLE pipe,bool reading,void* buf,DWORD size,ULONGLONG deadline) {
   Owned event{CreateEventW(nullptr,TRUE,FALSE,nullptr)};
   if(!event.h)return false;
   auto* p=static_cast<BYTE*>(buf);
   while(size){
+    const auto now = GetTickCount64();
+    if (now >= deadline) return false;
     ResetEvent(event.h);
     OVERLAPPED io{};
     io.hEvent=event.h;
@@ -22,7 +67,7 @@ bool exchange(HANDLE pipe,bool reading,void* buf,DWORD size) {
     BOOL ok=reading?ReadFile(pipe,p,size,&done,&io):WriteFile(pipe,p,size,&done,&io);
     if(!ok){
       if(GetLastError()!=ERROR_IO_PENDING)return false;
-      if(WaitForSingleObject(event.h,1800)!=WAIT_OBJECT_0){
+      if(WaitForSingleObject(event.h,static_cast<DWORD>(deadline-now))!=WAIT_OBJECT_0){
         CancelIoEx(pipe,&io);
         GetOverlappedResult(pipe,&io,&done,TRUE);
         return false;
@@ -50,7 +95,7 @@ extern "C" __declspec(dllexport) int LsuAirPath(wchar_t* out,int capacity){
       if(path.empty())continue;
       if(path.back()!=L'\\')path+=L'\\';
       path+=L"airhand.exe";
-      if(path.size()<static_cast<size_t>(capacity) && GetFileAttributesW(path.c_str())!=INVALID_FILE_ATTRIBUTES){
+      if(path.size()<static_cast<size_t>(capacity) && localExecutable(path.c_str())){
         wcscpy_s(out,static_cast<size_t>(capacity),path.c_str());
         return 1;
       }
@@ -59,7 +104,8 @@ extern "C" __declspec(dllexport) int LsuAirPath(wchar_t* out,int capacity){
   return 0;
 }
 
-extern "C" __declspec(dllexport) int LsuAirExchange(LPCWSTR exe,char* request,DWORD length,char* reply,DWORD capacity){
+extern "C" __declspec(dllexport) int LsuAirExchange(LPCWSTR exe,char* request,DWORD length,char* reply,DWORD capacity,DWORD* serverPid){
+  *serverPid = 0;
   DWORD session=0;
   if(!ProcessIdToSessionId(GetCurrentProcessId(),&session) || !length || length>4096)return 0;
   const std::wstring name=L"\\\\.\\pipe\\Airhandup.LocalSendUp.1."+std::to_wstring(session);
@@ -68,12 +114,44 @@ extern "C" __declspec(dllexport) int LsuAirExchange(LPCWSTR exe,char* request,DW
   if(pipe.h==INVALID_HANDLE_VALUE)return 0;
   ULONG pid=0;
   if(!GetNamedPipeServerProcessId(pipe.h,&pid))return 0;
-  Owned process{OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,pid)};
-  std::vector<wchar_t> path(32768);
-  DWORD size=static_cast<DWORD>(path.size());
-  if(!process.h || !QueryFullProcessImageNameW(process.h,0,path.data(),&size) || _wcsicmp(exe,path.data()))return 0;
-  DWORD count=0;
-  if(!exchange(pipe.h,false,&length,sizeof(length)) || !exchange(pipe.h,false,request,length) ||
-     !exchange(pipe.h,true,&count,sizeof(count)) || !count || count>capacity || !exchange(pipe.h,true,reply,count))return 0;
+  if (!trustedProcess(pid, exe)) return 0;
+  const auto deadline = GetTickCount64() + 1800;
+  DWORD count = 0;
+  if (!exchange(pipe.h, false, &length, sizeof(length), deadline) ||
+      !exchange(pipe.h, false, request, length, deadline) ||
+      !exchange(pipe.h, true, &count, sizeof(count), deadline) || !count || count > capacity ||
+      !exchange(pipe.h, true, reply, count, deadline)) return 0;
+  *serverPid = pid;
   return static_cast<int>(count);
+}
+
+extern "C" __declspec(dllexport) int LsuAirLocalPath(LPCWSTR exe) {
+  return localExecutable(exe) ? 1 : 0;
+}
+
+// Only allow a listener owned by the process that answered our pipe request.
+// A wildcard listener would also expose the tunnel to the LAN.
+bool ownsLoopbackListener(DWORD pid, UINT32 port) {
+  if (!pid || port < 1024 || port > 65535) return false;
+  DWORD size = 0;
+  if (GetExtendedTcpTable(nullptr, &size, FALSE, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0) != ERROR_INSUFFICIENT_BUFFER)
+    return false;
+  for (int attempt = 0; attempt < 3 && size > 0 && size <= 16 * 1024 * 1024; ++attempt) {
+    std::vector<BYTE> storage(size);
+    auto table = reinterpret_cast<MIB_TCPTABLE_OWNER_PID*>(storage.data());
+    DWORD result = GetExtendedTcpTable(table, &size, FALSE, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0);
+    if (result == ERROR_INSUFFICIENT_BUFFER) continue;
+    if (result != NO_ERROR) return false;
+    for (DWORD i = 0; i < table->dwNumEntries; ++i) {
+      const auto& row = table->table[i];
+      if (row.dwOwningPid == pid && row.dwLocalAddr == htonl(INADDR_LOOPBACK) &&
+          ntohs(static_cast<u_short>(row.dwLocalPort)) == port) return true;
+    }
+    break;
+  }
+  return false;
+}
+
+extern "C" __declspec(dllexport) int LsuAirListener(LPCWSTR exe, DWORD pid, UINT32 port) {
+  return trustedProcess(pid, exe) && ownsLoopbackListener(pid, port) ? 1 : 0;
 }
