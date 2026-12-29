@@ -20,7 +20,13 @@ class FileTransferNotifier extends ChangeNotifier {
   final _sessionMap = <String, Map<String, FileTransfer>>{}; // session id -> (file id -> live transfer state)
 
   void setStatus({required String sessionId, required String fileId, required FileStatus status}) {
-    _sessionMap.putIfAbsent(sessionId, () => {}).putIfAbsent(fileId, () => FileTransfer(status)).status = status;
+    final files = _sessionMap.putIfAbsent(sessionId, () => {});
+    final existing = files[fileId];
+    if (existing?.status == status) return;
+    final file = existing ?? (files[fileId] = FileTransfer(status));
+    file.status = status;
+    if (status == FileStatus.finished) file.progress = 1;
+    if (status == FileStatus.queue) file.progress = 0;
     notifyListeners();
   }
 
@@ -34,7 +40,11 @@ class FileTransferNotifier extends ChangeNotifier {
   }
 
   void setProgress({required String sessionId, required String fileId, required double progress}) {
-    _sessionMap.putIfAbsent(sessionId, () => {}).putIfAbsent(fileId, () => FileTransfer(FileStatus.queue)).progress = progress;
+    if (!progress.isFinite) return;
+    final file = _sessionMap.putIfAbsent(sessionId, () => {}).putIfAbsent(fileId, () => FileTransfer(FileStatus.queue));
+    final value = progress.clamp(0.0, 1.0);
+    if (file.progress == value || file.status == FileStatus.finished) return;
+    file.progress = value;
     notifyListeners();
   }
 

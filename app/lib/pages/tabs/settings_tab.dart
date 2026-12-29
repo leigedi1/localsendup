@@ -4,18 +4,13 @@ import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/about/about_page.dart';
-import 'package:localsend_app/pages/changelog_page.dart';
-import 'package:localsend_app/pages/donation/donation_page.dart';
 import 'package:localsend_app/pages/settings/network_interfaces_page.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
-import 'package:localsend_app/provider/version_provider.dart';
-import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/i18n.dart';
-import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -25,9 +20,7 @@ import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_app/widget/dialogs/quick_save_from_favorites_notice.dart';
 import 'package:localsend_app/widget/dialogs/quick_save_notice.dart';
 import 'package:localsend_app/widget/dialogs/text_field_tv.dart';
-import 'package:localsend_app/widget/dialogs/text_field_with_actions.dart';
 import 'package:localsend_app/widget/labeled_checkbox.dart';
-import 'package:localsend_app/widget/local_send_logo.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_isolates/constants.dart';
@@ -373,52 +366,6 @@ class SettingsTab extends StatelessWidget {
                     ),
                   ),
                 ),
-                _SettingsEntry(
-                  label: t.settingsTab.network.alias,
-                  child: TextFieldWithActions(
-                    name: t.settingsTab.network.alias,
-                    controller: vm.aliasController,
-                    allowEmpty: false,
-                    onSubmitted: (confirmedAlias) async {
-                      final alias = confirmedAlias.trim();
-                      vm.aliasController.text = alias;
-                      await ref.notifier(settingsProvider).setAlias(alias);
-                    },
-                    actions: [
-                      Tooltip(
-                        message: t.settingsTab.network.generateRandomAlias,
-                        child: IconButton(
-                          onPressed: () {
-                            final randomAlias = generateRandomAlias();
-                            vm.aliasController.text = randomAlias;
-                          },
-                          icon: const Icon(Icons.casino),
-                        ),
-                      ),
-                      Builder(
-                        builder: (dialogContext) => Tooltip(
-                          message: t.settingsTab.network.useSystemName,
-                          child: IconButton(
-                            onPressed: () async {
-                              final systemName = await getDeviceName();
-                              if (systemName == null || !dialogContext.mounted) {
-                                return;
-                              }
-
-                              final isDialogOpen = ModalRoute.of(dialogContext)?.isCurrent ?? false;
-                              if (!isDialogOpen) {
-                                return;
-                              }
-
-                              vm.aliasController.text = systemName;
-                            },
-                            icon: const Icon(Icons.desktop_windows_rounded),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 if (vm.advanced)
                   _SettingsEntry(
                     label: t.settingsTab.network.deviceType,
@@ -549,21 +496,9 @@ class SettingsTab extends StatelessWidget {
                   },
                 ),
                 _ButtonEntry(
-                  label: t.settingsTab.other.support,
-                  buttonLabel: t.settingsTab.other.donate,
-                  onTap: () async {
-                    await context.push(() => const DonationPage());
-                  },
-                ),
-                _ButtonEntry(
                   label: t.settingsTab.other.privacyPolicy,
                   buttonLabel: t.general.open,
-                  onTap: () async {
-                    await launchUrl(
-                      Uri.parse('https://localsend.org/privacy'),
-                      mode: LaunchMode.externalApplication,
-                    );
-                  },
+                  onTap: () async => context.push(() => const PrivacyPage()),
                 ),
                 if (checkPlatform([TargetPlatform.iOS, TargetPlatform.macOS]))
                   _ButtonEntry(
@@ -594,33 +529,6 @@ class SettingsTab extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            const LocalSendLogo(withText: true),
-            const SizedBox(height: 5),
-            ref
-                .watch(versionProvider)
-                .maybeWhen(
-                  data: (version) => Text(
-                    'Version: ${version.combinedString}',
-                    textAlign: TextAlign.center,
-                  ),
-                  orElse: () => Container(),
-                ),
-            Text(
-              '© ${DateTime.now().year} Tien Nam Do',
-              textAlign: TextAlign.center,
-            ),
-            Center(
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.onSurface,
-                ),
-                onPressed: () async {
-                  await context.push(() => const ChangelogPage());
-                },
-                icon: const Icon(Icons.history),
-                label: Text(t.changelogPage.title),
-              ),
-            ),
             const SizedBox(height: 80),
           ],
         );

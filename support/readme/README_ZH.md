@@ -1,4 +1,10 @@
-# LocalSend
+# localsendup
+
+本地分支基于 [LocalSend](https://github.com/localsend/localsend/tree/0ec50e58)，使用黑色图标和 **localsendup** 显示名称。具体改动、构建方式和兼容性说明见[本地分支说明](LOCALSENDUP_ZH.md)。
+
+下方的构建状态、截图、下载地址和发行渠道均指向上游项目。
+
+## LocalSend
 
 [![CI 状态][ci-badge]][ci-workflow]
 [![Packaging status][packaging-badge]][packaging-link]

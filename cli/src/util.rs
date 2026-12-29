@@ -106,7 +106,11 @@ pub fn create_unique(dir: &Path, file_name: &str) -> std::io::Result<PathBuf> {
     let mut i = 0;
     loop {
         match std::fs::File::create_new(&path) {
-            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {
+            // On Windows CREATE_NEW reports access denied for an existing directory.
+            Err(err)
+                if err.kind() == std::io::ErrorKind::AlreadyExists
+                    || (err.kind() == std::io::ErrorKind::PermissionDenied && path.is_dir()) =>
+            {
                 i += 1;
                 path = dir.join(format!("{stem} ({i}){extension}"));
             }
@@ -188,6 +192,7 @@ mod tests {
 
         assert_eq!(create_unique(&dir, "a.txt").unwrap(), dir.join("a (2).txt"));
         assert_eq!(std::fs::read(dir.join("a.txt")).unwrap(), b"content");
+        assert!(dir.join("a (1).txt").is_dir());
 
         std::fs::remove_dir_all(dir).unwrap();
     }

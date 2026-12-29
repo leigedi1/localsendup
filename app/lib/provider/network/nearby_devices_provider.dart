@@ -98,14 +98,14 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
     assert(device.ip?.isNotEmpty ?? false, 'IP must not be empty');
 
     final favoriteDevice = notifier._favoriteService.state.firstWhereOrNull((e) => e.fingerprint == device.fingerprint);
-    if (favoriteDevice != null && !favoriteDevice.customAlias) {
+    if (favoriteDevice != null && !favoriteDevice.customAlias && favoriteDevice.alias != device.alias) {
       // Update existing favorite with new alias
       await external(notifier._favoriteService).dispatchAsync(UpdateFavoriteAction(favoriteDevice.copyWith(alias: device.alias)));
     } else {
       await Future.microtask(() {});
     }
     return state.copyWith(
-      devices: {...state.devices}..update(device.fingerprint, (_) => device, ifAbsent: () => device),
+      devices: {...state.devices, device.fingerprint: device},
     );
   }
 }
@@ -118,17 +118,15 @@ class RegisterSignalingDeviceAction extends ReduxAction<NearbyDevicesService, Ne
 
   @override
   NearbyDevicesState reduce() {
-    final Set<Device> existingDevices = state.signalingDevices[device.fingerprint]?.toSet() ?? {};
-    final existingDevice = existingDevices.firstWhereOrNull((e) => e.signalingId == device.signalingId);
-    if (existingDevice != null) {
-      existingDevices.remove(existingDevice);
-    }
-    existingDevices.add(device);
-
+    final peers = state.signalingDevices[device.fingerprint] ?? const <Device>{};
     return state.copyWith(
       signalingDevices: {
         ...state.signalingDevices,
-        device.fingerprint: existingDevices,
+        device.fingerprint: {
+          for (final peer in peers)
+            if (peer.signalingId != device.signalingId) peer,
+          device,
+        },
       },
     );
   }
@@ -141,11 +139,19 @@ class UnregisterSignalingDeviceAction extends ReduxAction<NearbyDevicesService, 
 
   @override
   NearbyDevicesState reduce() {
-    return state.copyWith(
-      signalingDevices: {
-        for (final entry in state.signalingDevices.entries) entry.key: entry.value.where((e) => e.signalingId != signalingId).toSet(),
-      },
-    );
+    // Keep unrelated sets shared and discard empty buckets when peers leave.
+    Map<String, Set<Device>>? updated;
+    for (final entry in state.signalingDevices.entries) {
+      final peer = entry.value.firstWhereOrNull((e) => e.signalingId == signalingId);
+      if (peer == null) continue;
+      updated ??= {...state.signalingDevices};
+      if (entry.value.length == 1) {
+        updated.remove(entry.key);
+      } else {
+        updated[entry.key] = {...entry.value}..remove(peer);
+      }
+    }
+    return updated == null ? state : state.copyWith(signalingDevices: updated);
   }
 }
 
@@ -180,23 +186,14 @@ class StartLegacyScan extends AsyncReduxAction<NearbyDevicesService, NearbyDevic
       return state;
     }
 
-    dispatch(_SetRunningIpsAction({...state.runningIps, localIp}));
-
-    // The found devices arrive on the [StartDiscoveryListener] stream;
-    // this stream only signals when the scan is finished.
-    await external(notifier._isolateController)
-        .dispatchTakeResult(
-          IsolateDiscoverySubnetScanAction(
-            networkInterface: localIp,
-            port: port,
-            https: https,
-          ),
-        )
-        .drain<void>();
-
-    return state.copyWith(
-      runningIps: state.runningIps.where((ip) => ip != localIp).toSet(),
-    );
+    dispatch(_SetSubnetScanning(localIp, true));
+    try {
+      final scan = IsolateDiscoverySubnetScanAction(networkInterface: localIp, port: port, https: https);
+      await external(notifier._isolateController).dispatchTakeResult(scan).drain<void>();
+    } finally {
+      dispatch(_SetSubnetScanning(localIp, false));
+    }
+    return state;
   }
 }
 
@@ -221,38 +218,43 @@ class StartStagedScan extends AsyncReduxAction<NearbyDevicesService, NearbyDevic
 
   @override
   Future<NearbyDevicesState> reduce() async {
+    if (state.runningFavoriteScan) {
+      // Read the latest state after yielding, as for duplicate subnet scans.
+      await Future.microtask(() {});
+      return state;
+    }
     dispatch(_SetRunningFavoriteScanAction(true));
-
-    // The found devices arrive on the [StartDiscoveryListener] stream;
-    // this stream only signals when every stage has finished.
-    await external(notifier._isolateController)
-        .dispatchTakeResult(
-          IsolateDiscoveryStagedScanAction(
-            favorites: favorites.map((e) => (e.ip, e.port)).toList(),
-            networkInterfaces: interfaces,
-            port: port,
-            https: https,
-            grace: grace,
-          ),
-        )
-        .drain<void>();
-
-    return state.copyWith(
-      runningFavoriteScan: false,
-    );
+    try {
+      final scan = IsolateDiscoveryStagedScanAction(
+        favorites: favorites.map((e) => (e.ip, e.port)).toList(),
+        networkInterfaces: interfaces,
+        port: port,
+        https: https,
+        grace: grace,
+      );
+      await external(notifier._isolateController).dispatchTakeResult(scan).drain<void>();
+    } finally {
+      dispatch(_SetRunningFavoriteScanAction(false));
+    }
+    return state;
   }
 }
 
-class _SetRunningIpsAction extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
-  final Set<String> runningIps;
+class _SetSubnetScanning extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
+  final String ip;
+  final bool running;
 
-  _SetRunningIpsAction(this.runningIps);
+  _SetSubnetScanning(this.ip, this.running);
 
   @override
   NearbyDevicesState reduce() {
-    return state.copyWith(
-      runningIps: runningIps,
-    );
+    final ips = {...state.runningIps};
+    if (running) {
+      ips.add(ip);
+    } else {
+      ips.remove(ip);
+    }
+    return state.copyWith(runningIps: ips);
   }
 }
 

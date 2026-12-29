@@ -8,6 +8,7 @@ import 'package:localsend_isolates/src/isolate/child/server_isolate.dart';
 import 'package:localsend_isolates/src/isolate/child/upload_isolate.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
 import 'package:localsend_isolates/src/isolate/parent/parent_isolate_provider.dart';
+import 'package:localsend_isolates/util/usb_upload_route.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:typed_isolates/id.dart';
 import 'package:typed_isolates/typed_isolates.dart';
@@ -286,7 +287,10 @@ class IsolateHttpUploadFilesAction extends ReduxActionWithResult<IsolateControll
   final List<HttpUploadFile> files;
   final Device device;
 
+  final UsbUploadRoute? usbRoute;
+
   IsolateHttpUploadFilesAction({
+    this.usbRoute,
     required this.remoteSessionId,
     required this.files,
     required this.device,
@@ -301,6 +305,7 @@ class IsolateHttpUploadFilesAction extends ReduxActionWithResult<IsolateControll
     final taskId = IdProvider.instance.getNextId();
     final events = connection.sendWrappedTaskAndListenStream(
       task: HttpUploadFilesTask(
+        usbRoute: usbRoute,
         remoteSessionId: remoteSessionId,
         files: files,
         device: device,

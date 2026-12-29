@@ -9,9 +9,9 @@ AppDir:
   path: AppDir
   app_info:
     id: org.localsend.localsend_app
-    name: LocalSend
+    name: localsendup
     icon: localsend
-    version: 1.19.2
+    version: 0.0.1
     exec: localsend_app
     exec_args: $@
   apt:

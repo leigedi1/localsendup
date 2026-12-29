@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:localsend_app/config/brand.dart';
 import 'package:logging/logging.dart';
 
 final _logger = Logger('ContextMenuHelper');
@@ -14,7 +15,7 @@ Future<bool> enableContextMenu() async {
     final String script =
         '''
 \$TargetPath = "${Platform.resolvedExecutable}"
-\$ShortcutFile = "${_getWindowsFilePath(_windowsFileName)}"
+\$ShortcutFile = "${_getWindowsFilePath(appDisplayName)}"
 \$WScriptShell = New-Object -ComObject WScript.Shell
 \$Shortcut = \$WScriptShell.CreateShortcut(\$ShortcutFile)
 \$Shortcut.TargetPath = \$TargetPath
@@ -24,7 +25,7 @@ Future<bool> enableContextMenu() async {
     if (result.stderr != null && result.stderr!.isNotEmpty) {
       throw Exception('Failed to create shortcut: ${result.stderr}');
     }
-    return await File(_getWindowsFilePath(_windowsFileName)).exists();
+    return await File(_getWindowsFilePath(appDisplayName)).exists();
   } catch (e) {
     _logger.severe('Failed to enable context menu: $e');
     return false;
@@ -35,7 +36,7 @@ Future<bool> disableContextMenu() async {
   try {
     switch (defaultTargetPlatform) {
       case TargetPlatform.windows:
-        final file = File(_getWindowsFilePath(_windowsFileName));
+        final file = File(_getWindowsFilePath(appDisplayName));
         if (await file.exists()) {
           await file.delete();
         }
@@ -51,13 +52,11 @@ Future<bool> disableContextMenu() async {
 Future<bool> isContextMenuEnabled() async {
   switch (defaultTargetPlatform) {
     case TargetPlatform.windows:
-      return await File(_getWindowsFilePath(_windowsFileName)).exists();
+      return await File(_getWindowsFilePath(appDisplayName)).exists();
     default:
       return false;
   }
 }
-
-const _windowsFileName = 'LocalSend';
 
 String _getWindowsFilePath(String appName) {
   final appData = Platform.environment['APPDATA'];

@@ -1,5 +1,88 @@
 {
-  "appName": "LocalSend",
+  "appName": "localsendup",
+  "up": {
+    "collapse": "收起侧栏",
+    "expand": "展开侧栏",
+    "rename": "点击修改设备名",
+    "saved": "设备名已保存",
+    "busy": "传输或网页分享结束后再修改设备名",
+    "ready": "等待接收",
+    "local": "本机",
+    "cable": "USB 连接",
+    "mtp": "安卓直传",
+    "mtpHelp": "用数据线连接手机，解锁后选择“文件传输 / MTP”。无需开启网络共享。",
+    "browse": "浏览手机",
+    "empty": "此文件夹为空",
+    "toPhone": "发到这里",
+    "fromPhone": "保存到电脑",
+    "retry": "重试失败项",
+    "failed": "传输失败",
+    "cancelled": "已取消",
+    "done": "传输完成",
+    "storage": "选择存储位置",
+    "mtpError": "无法访问设备，请解锁手机、检查 USB 授权后刷新。",
+    "mtpFiles": "将发送已选的本地文件，其他内容请通过网络发送。文件会保存到当前目录。",
+    "mtpPick": "从电脑选择文件",
+    "remaining": "预计剩余",
+    "check": "确认传输",
+    "privacyLocal": "局域网与 USB",
+    "privacyDetails": "局域网发现会向同一网络广播设备名、型号、地址和设备标识。文件由你选择并直接传给接收方。USB 网络使用相同的传输协议。MTP 通过 Windows 访问你授权的便携设备，按需读取文件列表和选定文件，无需账户。",
+    "privacyAccount": "选择在线传输时，Airhandup 负责注册、认证和设备配对。localsendup 不保存账户密码或登录令牌。Airhandup 账户服务会暂存设备名、连接地址、证书指纹及在线状态，帮助同一账户的设备直连。中转服务用于获取公网地址。直连失败时不会经服务器转发文件。",
+    "privacyDisk": "设备身份、设置、收藏和接收记录保存在本机。清除记录不会删除已接收的文件。浏览器分享和自动接收会改变谁能访问或写入文件，请仅在可信网络开启。",
+    "storageLocal": "本地数据",
+    "about": "localsendup 是基于 LocalSend 的独立文件传输项目。你可以在局域网内分享文件、用 USB 连接电脑，或直接管理安卓手机中的文件。在线直连由可选的 Airhandup 提供。",
+    "license": "开源许可与致谢",
+    "project": "GitHub 项目主页",
+    "checkUpdates": "检查更新",
+    "checking": "正在检查 GitHub Releases…",
+    "currentVersion": "当前已是最新版本",
+    "noRelease": "暂未发布适用版本",
+    "checkFailed": "无法检查更新，请稍后重试",
+    "newRelease": "发现新版本",
+    "viewReleases": "查看发布页",
+    "privacyUpdates": "仅在点击“检查更新”时向 GitHub 请求公开版本列表。请求不包含设备名称、账户信息或文件。",
+    "online": "在线文件传输",
+    "login": "登录",
+    "register": "注册",
+    "signout": "断开账户",
+    "offline": "未连接",
+    "download": "下载 Airhandup",
+    "install": "没有找到 Airhandup。前往 air.wole110.me 下载，或手动选择已安装的程序。",
+    "selectApp": "选择程序",
+    "auth": "请在 Airhandup 中登录或注册。两台设备需使用同一账户。",
+    "background": "请在两台电脑上保持 Airhandup 后台运行，并开启在线传输。",
+    "update": "当前 Airhandup 未响应，请确认已启动并支持文件直连接口。",
+    "requiresTls": "请先开启接收服务和 HTTPS 加密，并关闭网页分享。",
+    "waiting": "等待同一账户的其他设备上线",
+    "punching": "正在打洞…",
+    "direct": "打洞成功 · P2P 直连",
+    "unreachable": "打洞失败，将自动重试",
+    "stop": "停止在线传输",
+    "failedAuth": "账户服务或直连服务暂不可用",
+    "disabled": "未开启",
+    "connect": "开启在线传输",
+    "openAir": "打开 Airhandup",
+    "account": "Airhandup 账户",
+    "more": "连接说明",
+    "back": "上一级",
+    "choose": "已选择",
+    "finish": "完成"
+  },
+  "usb": {
+    "title": "USB 有线传输",
+    "offline": "未检测到可用的 USB 网络",
+    "direct": "电脑直连",
+    "phone": "手机共享",
+    "adapter": "USB 网卡",
+    "network": "网络",
+    "manual": "输入对端 IP",
+    "refresh": "刷新",
+    "unknown": "速率未知",
+    "hint": "请输入接收端显示的 USB IPv4 地址。",
+    "invalid": "该地址不在所选 USB 网络上，请检查接收端地址。",
+    "disconnected": "USB 连接已变化，请重新连接后重试。",
+    "guide": "Windows  •  使用支持 USB4 或雷电联网的电脑和线缆，或带网卡驱动的 USB 桥接线。普通充电线无法连接两台电脑。\n\n安卓  •  开启 USB 网络共享。\niPhone  •  Windows 安装“Apple 设备”，手机信任电脑后开启个人热点。\n\n两端打开兼容的传输应用，选择附近带 USB 标记的设备，或输入对端 IP。这里显示链路速率，实际速度请看传输进度。"
+  },
   "general": {
     "accept": "接受",
     "accepted": "已接受",
@@ -111,7 +194,7 @@
       "minimizeToTray": "关闭时最小化到系统托盘",
       "launchAtStartup": "登录系统后自动启动程序",
       "launchMinimized": "自动启动时隐藏窗口",
-      "showInContextMenu": "在“发送到...”文件菜单中显示 LocalSend",
+      "showInContextMenu": "在“发送到...”文件菜单中显示 @:appName",
       "softwareRendering": "软件渲染",
       "softwareRenderingDescription": "如果窗口一直空白、显示异常或启动时闪退，请启用此项。重启后生效。",
       "animations": "动画效果"
@@ -156,7 +239,7 @@
     },
     "other": {
       "title": "其他",
-      "support": "支持 LocalSend",
+      "support": "支持 @:appName",
       "donate": "捐赠",
       "privacyPolicy": "隐私政策",
       "termsOfUse": "使用条款"
@@ -184,7 +267,7 @@
   },
   "networkInterfacesPage": {
     "title": "网络接口",
-    "info": "默认情况下，LocalSend 使用所有可用的网络接口。您可以在此处排除不需要的网络接口。您需要重新启动服务器以应用更改。",
+    "info": "默认情况下，@:appName 使用所有可用的网络接口。您可以在此处排除不需要的网络接口。您需要重新启动服务器以应用更改。",
     "preview": "预览",
     "whitelist": "白名单",
     "blacklist": "黑名单"
@@ -256,7 +339,7 @@
   "receiveOptionsPage": {
     "title": "设置",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend 文件夹)",
+    "appDirectory": "(@:appName 文件夹)",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "由于分享内容中存在文件夹，已自动关闭。"
   },
@@ -308,16 +391,16 @@
     "autoAccept": "自动接受请求",
     "requirePin": "启用 PIN 密码",
     "pinHint": "PIN 为 “{pin}”",
-    "encryptionHint": "LocalSend 使用自签名证书。您需要在浏览器中允许它。",
+    "encryptionHint": "@:appName 使用自签名证书。您需要在浏览器中允许它。",
     "pendingRequests": "待处理请求：{n}"
   },
   "webReceivePage": {
     "title": "通过链接接收"
   },
   "aboutPage": {
-    "title": "关于 LocalSend",
+    "title": "关于 @:appName",
     "description": [
-      "LocalSend 是一款免费的开源应用程序，可让您通过本地网络与附近的设备安全地分享文件和信息，而无需互联网连接。",
+      "@:appName 是一款免费的开源应用程序，可让您通过本地网络与附近的设备安全地分享文件和信息，而无需互联网连接。",
       "本程序可在 Android、iOS、macOS、Windows 和 Linux 上使用。您可以在官方主页找到所有下载选项。"
     ],
     "author": "作者",
@@ -327,7 +410,7 @@
   },
   "donationPage": {
     "title": "捐赠",
-    "info": "LocalSend 免费、开源、无广告。如果您喜欢这款应用程序，可以捐款支持开发。",
+    "info": "@:appName 免费、开源、无广告。如果您喜欢这款应用程序，可以捐款支持开发。",
     "donate": "捐款 {amount}",
     "thanks": "非常感谢您的支持！",
     "restore": "恢复购买"
@@ -485,7 +568,7 @@
     },
     "localNetworkUnauthorized": {
       "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend 在没有扫描本地网络的权限的情况下无法找到其他设备。请在设置中授予此权限。",
+      "description": "@:appName 在没有扫描本地网络的权限的情况下无法找到其他设备。请在设置中授予此权限。",
       "gotoSettings": "设置"
     },
     "messageInput": {
@@ -532,7 +615,7 @@
       "title": "发送模式",
       "single": "发送文件给一个接收者。已选择的文件在发送后会取消选择。",
       "multiple": "发送文件给多个接收者。已选择的文件在发送后不会取消选择。",
-      "link": "未安装 LocalSend 的接收者可以在浏览器中打开链接以下载选中的文件。"
+      "link": "未安装 @:appName 的接收者可以在浏览器中打开链接以下载选中的文件。"
     },
     "zoom": {
       "title": "URL"
@@ -545,7 +628,7 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the \"close\" wording.",
     "open": "@:general.open",
-    "close": "退出 LocalSend",
+    "close": "退出 @:appName",
     "closeWindows": "退出"
   },
   "web": {

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -11,9 +12,11 @@ import 'package:localsend_app/pages/send_page.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
+import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
+import 'package:localsend_app/util/native/usb_link.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -28,6 +31,7 @@ import 'package:localsend_isolates/util/file_hash.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:localsend_isolates/util/sleep.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
+import 'package:localsend_isolates/util/usb_upload_route.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -48,6 +52,8 @@ final sendProvider = NotifierProvider<SendNotifier, Map<String, SendSessionState
 
 class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   SendNotifier();
+
+  final _usbSessions = <String, UsbLink>{};
 
   /// Cancel tokens of the running checksum calculations.
   /// Session ID -> Cancel token
@@ -89,11 +95,15 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     required Device target,
     required List<CrossFile> files,
     required bool background,
+    UsbLink? usbLink,
   }) async {
+    final wired = usbLink == null ? wiredTarget(target, ref.read(usbProvider)) : (target, usbLink);
+    if (wired != null) target = wired.$1;
     // Pinned to the device the user picked, so the request is not sent at all
     // if someone else answers on that address.
     final client = ref.read(httpProvider).pinnedTo(target.fingerprint);
     final sessionId = _uuid.v4();
+    if (wired != null) _usbSessions[sessionId] = wired.$2;
     final createChecksums = ref.read(settingsProvider).createChecksums;
 
     // The ids are assigned upfront, so the checksums calculated below
@@ -257,6 +267,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       do {
         invalidPin = false;
         try {
+          if (wired != null && !wired.$2.routesTo(target.ip!)) throw StateError(t.usb.disconnected);
           response = await client.prepareUpload(
             protocol: target.getProtocolType(),
             ip: target.ip!,
@@ -490,7 +501,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   /// Does nothing for a device without an address (WebRTC only).
   void _reportOutbound(Device target, {String? error}) {
     final ip = target.ip;
-    if (ip == null) {
+    // A temporary proxy port must never become a LAN discovery address.
+    if (ip == null || ip == '127.0.0.1') {
       return;
     }
 
@@ -672,10 +684,39 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       return;
     }
 
+    final link = _usbSessions[sessionId];
+    if (link != null && !link.routesTo(sessionState.target.ip!)) {
+      ref
+          .notifier(fileTransferProvider)
+          .setStatuses(
+            sessionId: sessionId,
+            statuses: {for (final file in uploadFiles) file.fileId: FileStatus.failed},
+          );
+      state = state.updateSession(
+        sessionId: sessionId,
+        state: (s) => s?.copyWith(
+          files: {
+            ...s.files,
+            for (final file in files)
+              if (file.token != null) file.file.id: file.copyWith(errorMessage: t.usb.disconnected),
+          },
+        ),
+      );
+      return;
+    }
+
     final taskResult = ref
         .redux(parentIsolateProvider)
         .dispatchTakeResult(
           IsolateHttpUploadFilesAction(
+            usbRoute: link == null
+                ? null
+                : UsbUploadRoute(
+                    ipv4: ipv4Number(sessionState.target.ip!)!,
+                    index: link.index,
+                    linkMbps: link.effectiveMbps,
+                    disconnected: t.usb.disconnected,
+                  ),
             remoteSessionId: sessionState.remoteSessionId,
             files: uploadFiles,
             device: sessionState.target,
@@ -696,6 +737,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     try {
       await for (final event in taskResult.events) {
+        if (state[sessionId]?.status != SessionStatus.sending) break;
         switch (event) {
           case HttpUploadFileStartedEvent():
             _logger.info('Sending ${state[sessionId]?.files[event.fileId]?.file.fileName}');
@@ -710,16 +752,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                 );
             _updateForegroundServiceProgress(sessionId);
           case HttpUploadFileFinishedEvent():
-            // set progress to 100% when successfully finished
-            ref
-                .notifier(fileTransferProvider)
-                .setProgress(
-                  sessionId: sessionId,
-                  fileId: event.fileId,
-                  progress: 1,
-                );
-            _updateForegroundServiceProgress(sessionId);
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.finished);
+            _updateForegroundServiceProgress(sessionId);
           case HttpUploadFileFailedEvent():
             _logger.warning('Error while sending file ${state[sessionId]?.files[event.fileId]?.file.fileName}: ${event.error}');
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.failed);
@@ -730,6 +764,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         }
       }
     } catch (e, st) {
+      if (state[sessionId]?.status != SessionStatus.sending) return;
       // the whole task failed, mark all files of this task that did not finish as failed
       _logger.warning('Error while sending files', e, st);
       final error = e.humanErrorMessage;
@@ -770,8 +805,6 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       return;
     }
     final remoteSessionId = sessionState.remoteSessionId;
-
-    _cancelRunningRequests(sessionState);
 
     if (remoteSessionId == null) {
       closeSession(sessionId);
@@ -842,8 +875,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       return;
     }
     TransferNotification.stop(sessionId);
-    _hashCancelTokens.remove(sessionId)?.cancel();
-    _prepareUploadCancelTokens.remove(sessionId)?.cancel();
+    _cancelRunningRequests(sessionState);
+    _usbSessions.remove(sessionId);
     state = state.removeSession(ref, sessionId);
     if (sessionState.status == SessionStatus.finished && ref.read(settingsProvider).sendMode == SendMode.single) {
       // clear selected files
@@ -852,17 +885,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   }
 
   void clearAllSessions() {
-    for (final sessionId in state.keys) {
-      TransferNotification.stop(sessionId);
+    for (final session in state.values) {
+      TransferNotification.stop(session.sessionId);
+      _cancelRunningRequests(session);
     }
-    for (final cancelToken in _hashCancelTokens.values) {
-      cancelToken.cancel();
-    }
-    _hashCancelTokens.clear();
-    for (final cancelToken in _prepareUploadCancelTokens.values) {
-      cancelToken.cancel();
-    }
-    _prepareUploadCancelTokens.clear();
+    _usbSessions.clear();
     state = {};
     ref.notifier(fileTransferProvider).removeAllSessions();
   }

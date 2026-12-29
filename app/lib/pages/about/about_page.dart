@@ -1,11 +1,16 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:localsend_app/config/brand.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/debug/debug_page.dart';
+import 'package:localsend_app/provider/version_provider.dart';
+import 'package:localsend_app/util/github_releases.dart';
 import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/widget/local_send_logo.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:pub_semver/pub_semver.dart';
+import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,21 +22,21 @@ part 'translators.dart';
 
 final _translatorWithGithubRegex = RegExp(r'(.+) \(@([\w\-_]+)\)');
 
-class AboutPage extends StatelessWidget {
-  const AboutPage();
+class _CreditsPage extends StatelessWidget {
+  const _CreditsPage();
 
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
     return Scaffold(
       appBar: AppBar(
-        title: Text(t.aboutPage.title),
+        title: Text(t.up.license),
       ),
       body: ResponsiveListView(
         padding: const EdgeInsets.symmetric(horizontal: 15),
         children: [
           const SizedBox(height: 20),
-          const LocalSendLogo(withText: true),
+          const Text('LocalSend', textAlign: TextAlign.center),
           Text(
             '© ${DateTime.now().year} Tien Nam Do',
             textAlign: TextAlign.center,
@@ -46,7 +51,7 @@ class AboutPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Text(t.aboutPage.description.join('\n\n')),
+
           const SizedBox(height: 20),
           Text(t.aboutPage.author, style: const TextStyle(fontWeight: FontWeight.bold)),
           Text.rich(
@@ -219,4 +224,131 @@ InlineSpan _buildContributor({required String label, required Color primaryColor
 
   // Only full name
   return TextSpan(text: '$newLineStr$label');
+}
+
+class AboutPage extends StatelessWidget {
+  const AboutPage();
+  @override
+  Widget build(BuildContext context) {
+    final version = context.watch(versionProvider).maybeWhen(data: (v) => v, orElse: () => null);
+    return Scaffold(
+      appBar: AppBar(title: Text(t.aboutPage.title)),
+      body: ResponsiveListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const LocalSendLogo(withText: true, size: 96),
+          Center(child: Text(version?.combinedString ?? '')),
+          const SizedBox(height: 26),
+          Text(t.up.about),
+          const SizedBox(height: 12),
+          ListTile(
+            leading: const Icon(Icons.code_rounded),
+            title: Text(t.up.project),
+            subtitle: const Text(projectRepository),
+            trailing: const Icon(Icons.open_in_new_rounded),
+            onTap: () async => launchUrl(Uri.parse(projectUrl), mode: LaunchMode.externalApplication),
+          ),
+          if (version != null) _UpdateTile(version.releaseVersion),
+          const Divider(height: 36),
+          ListTile(
+            leading: const Icon(Icons.policy_outlined),
+            title: Text(t.settingsTab.other.privacyPolicy),
+            onTap: () async => context.push(() => const PrivacyPage()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.code),
+            title: Text(t.up.license),
+            subtitle: const Text('LocalSend · Apache 2.0'),
+            onTap: () async => context.push(() => const _CreditsPage()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PrivacyPage extends StatelessWidget {
+  const PrivacyPage();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(t.settingsTab.other.privacyPolicy)),
+    body: ResponsiveListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        for (final section in [
+          (t.up.privacyLocal, t.up.privacyDetails),
+          (t.up.online, t.up.privacyAccount),
+          (t.up.storageLocal, t.up.privacyDisk),
+          (t.up.checkUpdates, t.up.privacyUpdates),
+        ]) ...[
+          Text(section.$1, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text(section.$2, style: const TextStyle(height: 1.6)),
+          const SizedBox(height: 24),
+        ],
+      ],
+    ),
+  );
+}
+
+class _UpdateTile extends StatefulWidget {
+  final String version;
+  const _UpdateTile(this.version);
+
+  @override
+  State<_UpdateTile> createState() => _UpdateTileState();
+}
+
+class _UpdateTileState extends State<_UpdateTile> {
+  bool _busy = false;
+
+  Future<void> _check() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    String message;
+    Uri page = Uri.parse(releasesUrl);
+    try {
+      final installed = Version.parse(widget.version);
+      final release = await checkReleases(installed);
+      if (release == null) {
+        message = t.up.noRelease;
+      } else if (release.version > installed) {
+        message = '${t.up.newRelease} · ${release.tag}';
+        page = release.page;
+      } else {
+        message = t.up.currentVersion;
+      }
+    } catch (_) {
+      message = t.up.checkFailed;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.up.checkUpdates),
+        content: Text(message),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t.general.close)),
+          FilledButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await launchUrl(page, mode: LaunchMode.externalApplication);
+            },
+            child: Text(t.up.viewReleases),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.system_update_alt_rounded),
+    title: Text(_busy ? t.up.checking : t.up.checkUpdates),
+    subtitle: const Text('GitHub Releases'),
+    trailing: _busy ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.chevron_right),
+    onTap: _busy ? null : _check,
+  );
 }

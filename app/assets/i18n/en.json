@@ -1,5 +1,88 @@
 {
-  "appName": "LocalSend",
+  "appName": "localsendup",
+  "up": {
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "rename": "Click to rename this device",
+    "saved": "Device name saved",
+    "busy": "Finish the transfer or web share before renaming.",
+    "ready": "Ready to receive",
+    "local": "This device",
+    "cable": "USB connections",
+    "mtp": "Android files",
+    "mtpHelp": "Connect with a data cable, unlock your phone and select File transfer / MTP. No tethering required.",
+    "browse": "Browse phone",
+    "empty": "This folder is empty",
+    "toPhone": "Send here",
+    "fromPhone": "Save to PC",
+    "retry": "Retry failed",
+    "failed": "Transfer failed",
+    "cancelled": "Cancelled",
+    "done": "Transfer complete",
+    "storage": "Select storage",
+    "mtpError": "Cannot access device. Unlock it, check USB permissions and refresh.",
+    "mtpFiles": "Selected local files will be saved in this folder. Send other content over the network.",
+    "mtpPick": "Choose files from PC",
+    "remaining": "Remaining",
+    "check": "Confirm transfer",
+    "privacyLocal": "LAN and USB",
+    "privacyDetails": "LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account.",
+    "privacyAccount": "Airhandup handles sign-up, authentication and pairing for optional online transfers. localsendup does not store passwords or session tokens. Airhandup temporarily processes device names, addresses, certificate fingerprints and presence to connect devices on your account. Its relay observes the public address. Files are not relayed when direct connection fails.",
+    "privacyDisk": "Device identity, settings, favorites and receipt history are kept locally. Clearing history leaves downloaded files intact. Use browser sharing and automatic acceptance only on trusted networks.",
+    "storageLocal": "Local data",
+    "about": "localsendup is an independent file transfer project based on LocalSend. Share over LAN, connect computers via USB, or manage Android files directly. Airhandup optionally connects devices online.",
+    "license": "Open source licenses and credits",
+    "project": "GitHub repository",
+    "checkUpdates": "Check for updates",
+    "checking": "Checking GitHub Releases…",
+    "currentVersion": "You’re up to date",
+    "noRelease": "No matching release published yet",
+    "checkFailed": "Could not check for updates. Try again later.",
+    "newRelease": "Update available",
+    "viewReleases": "View releases",
+    "privacyUpdates": "Checking for updates requests the public release list from GitHub only when you click the button. The request includes no device name, account data or files.",
+    "online": "Online transfer",
+    "login": "Sign in",
+    "register": "Sign up",
+    "signout": "Disconnect account",
+    "offline": "Disconnected",
+    "download": "Get Airhandup",
+    "install": "Airhandup was not found. Download from air.wole110.me or locate your installation.",
+    "selectApp": "Locate app",
+    "auth": "Sign in or register in Airhandup. Use the same account on both devices.",
+    "background": "Keep Airhandup running and enable online transfers on both computers.",
+    "update": "Airhandup did not respond. Check that it is running and supports direct file transfer.",
+    "requiresTls": "Enable receiving and HTTPS, and stop web sharing first.",
+    "waiting": "Waiting for other devices on this account",
+    "punching": "Connecting…",
+    "direct": "P2P connected",
+    "unreachable": "Direct connection failed. Retrying…",
+    "stop": "Stop online transfer",
+    "failedAuth": "Account or connection service unavailable",
+    "disabled": "Off",
+    "connect": "Enable online transfer",
+    "openAir": "Open Airhandup",
+    "account": "Airhandup account",
+    "more": "Connection guide",
+    "back": "Up one level",
+    "choose": "Selected",
+    "finish": "Done"
+  },
+  "usb": {
+    "title": "USB transfer",
+    "offline": "No active USB network",
+    "direct": "PC link",
+    "phone": "Phone",
+    "adapter": "USB Ethernet",
+    "network": "Network",
+    "manual": "Enter peer IP",
+    "refresh": "Refresh",
+    "unknown": "Speed unavailable",
+    "hint": "Enter the USB IPv4 address on the receiving device.",
+    "invalid": "This address is outside the selected USB connection.",
+    "disconnected": "USB connection changed. Reconnect and try again.",
+    "guide": "Windows  •  Use USB4 or Thunderbolt networking, or a USB bridge with a network driver. A charging cable alone cannot link two PCs.\n\nAndroid  •  Enable USB tethering.\niPhone  •  Install Apple Devices on Windows, trust this PC and enable Personal Hotspot.\n\nOpen a compatible app on both devices. Select a nearby device marked USB or enter its IP. Link rates are estimates. See transfer progress for actual speed."
+  },
   "general": {
     "accept": "Accept",
     "accepted": "Accepted",
@@ -111,7 +194,7 @@
       "minimizeToTray": "Minimize to the System Tray/Menu Bar when closing",
       "launchAtStartup": "Autostart after login",
       "launchMinimized": "Autostart: Start hidden",
-      "showInContextMenu": "Show LocalSend in context menu",
+      "showInContextMenu": "Show @:appName in context menu",
       "softwareRendering": "Software rendering",
       "softwareRenderingDescription": "Use if the window stays blank, glitches or closes on start. Takes effect after a restart.",
       "animations": "Animations"
@@ -156,7 +239,7 @@
     },
     "other": {
       "title": "Other",
-      "support": "Support LocalSend",
+      "support": "Support @:appName",
       "donate": "Donate",
       "privacyPolicy": "Privacy Policy",
       "termsOfUse": "Terms of Use"
@@ -184,7 +267,7 @@
   },
   "networkInterfacesPage": {
     "title": "Network Interfaces",
-    "info": "By default, LocalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.",
+    "info": "By default, @:appName uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.",
     "preview": "Preview",
     "whitelist": "Whitelist",
     "blacklist": "Blacklist"
@@ -256,7 +339,7 @@
   "receiveOptionsPage": {
     "title": "Options",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend folder)",
+    "appDirectory": "(@:appName folder)",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "Turned off automatically because there are folders."
   },
@@ -308,16 +391,16 @@
     "autoAccept": "Automatically accept requests",
     "requirePin": "Require PIN",
     "pinHint": "The PIN is \"{pin}\"",
-    "encryptionHint": "LocalSend uses a self-signed certificate. You need to accept it in your browser.",
+    "encryptionHint": "@:appName uses a self-signed certificate. You need to accept it in your browser.",
     "pendingRequests": "Pending requests: {n}"
   },
   "webReceivePage": {
     "title": "Receive via link"
   },
   "aboutPage": {
-    "title": "About LocalSend",
+    "title": "About @:appName",
     "description": [
-      "LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.",
+      "@:appName is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.",
       "This app is available on Android, iOS, macOS, Windows and Linux. You can find all download options on the official homepage."
     ],
     "author": "Author",
@@ -327,7 +410,7 @@
   },
   "donationPage": {
     "title": "Donate",
-    "info": "LocalSend is free, open-source and without any ads. If you like the app, you can support the development with a donation.",
+    "info": "@:appName is free, open-source and without any ads. If you like the app, you can support the development with a donation.",
     "donate": "Donate {amount}",
     "thanks": "Thank you very much!",
     "restore": "Restore purchase"
@@ -486,7 +569,7 @@
     },
     "localNetworkUnauthorized": {
       "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.",
+      "description": "@:appName can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.",
       "gotoSettings": "Settings"
     },
     "messageInput": {
@@ -533,7 +616,7 @@
       "title": "Send modes",
       "single": "Sends files to one recipient. Selection will be cleared after finished files transfer.",
       "multiple": "Sends files to multiple recipients. Selection will not be cleared after finished files transfer.",
-      "link": "Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser."
+      "link": "Recipients who do not have @:appName installed can download the selected files by opening the link in their browser."
     },
     "zoom": {
       "title": "URL"
@@ -546,7 +629,7 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the \"close\" wording.",
     "open": "@:general.open",
-    "close": "Quit LocalSend",
+    "close": "Quit @:appName",
     "closeWindows": "Exit"
   },
   "web": {

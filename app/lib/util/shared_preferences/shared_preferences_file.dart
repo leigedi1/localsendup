@@ -17,7 +17,7 @@ class SharedPreferencesFile extends SharedPreferencesStorePlatform {
     this.beautify = false,
   }) : _file = File(filePath);
 
-  late final Map<String, Object> _cache = _getAll();
+  late Map<String, Object> _cache = _getAll();
 
   bool exists() {
     return _file.existsSync();
@@ -29,13 +29,12 @@ class SharedPreferencesFile extends SharedPreferencesStorePlatform {
 
   @override
   Future<bool> clear() {
-    _write({});
-    return Future.value(true);
+    return _save({});
   }
 
   @override
   Future<Map<String, Object>> getAll() async {
-    return _cache;
+    return Map.unmodifiable(_cache);
   }
 
   Map<String, Object> _getAll() {
@@ -43,32 +42,41 @@ class SharedPreferencesFile extends SharedPreferencesStorePlatform {
       _file.createSync(recursive: true);
     }
 
+    // An empty file explicitly enables portable mode. A malformed non-empty
+    // file must not be mistaken for a new profile and overwritten on startup.
+    final contents = _file.readAsStringSync();
+    if (contents.trim().isEmpty) return {};
+    final Object? decoded;
     try {
-      return json.decode(_file.readAsStringSync()).cast<String, Object>();
-    } catch (e) {
-      return {};
+      decoded = jsonDecode(contents);
+    } on FormatException {
+      throw FormatException('Invalid JSON in ${_file.path}');
     }
+    if (decoded is! Map<String, dynamic> || decoded.containsValue(null)) {
+      throw FormatException('Invalid settings in ${_file.path}');
+    }
+    return Map<String, Object>.from(decoded);
   }
 
   @override
   Future<bool> remove(String key) {
-    _cache.remove(key);
-    _write(_cache);
-    return Future.value(true);
+    if (!_cache.containsKey(key)) return Future.value(true);
+    return _save({..._cache}..remove(key));
   }
 
   @override
   Future<bool> setValue(String valueType, String key, Object value) {
-    _cache[key] = value;
-    _write(_cache);
-    return Future.value(true);
+    if (_cache[key] == value) return Future.value(true);
+    return _save({..._cache, key: value});
   }
 
-  void _write(Map<String, dynamic> data) {
+  Future<bool> _save(Map<String, Object> data) async {
+    final contents = (beautify ? _beautyEncoder : _encoder).convert(data);
     if (!_file.existsSync()) {
       _file.createSync(recursive: true);
     }
-
-    _file.writeAsStringSync((beautify ? _beautyEncoder : _encoder).convert(data));
+    _file.writeAsStringSync(contents);
+    _cache = data;
+    return true;
   }
 }

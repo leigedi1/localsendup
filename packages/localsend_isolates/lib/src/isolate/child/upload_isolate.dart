@@ -9,12 +9,11 @@ import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
 import 'package:localsend_isolates/src/task/upload/http_upload.dart';
 import 'package:localsend_isolates/util/android_channel.dart';
 import 'package:localsend_isolates/util/rust.dart';
+import 'package:localsend_isolates/util/upload_policy.dart';
+import 'package:localsend_isolates/util/usb_upload_route.dart';
 import 'package:pool/pool.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:typed_isolates/typed_isolates.dart';
-
-/// How many files of a [HttpUploadFilesTask] are uploaded in parallel.
-const _concurrency = 2;
 
 /// How often a single file is uploaded at most when the receiver keeps
 /// rejecting it with a checksum mismatch (HTTP 422).
@@ -43,14 +42,17 @@ class HttpUploadFile {
 /// Uploads a list of files as one isolate task.
 ///
 /// This task is intended to replace the file scheduling loop in the parent
-/// isolate. Up to [_concurrency] files are uploaded in parallel and progress
+/// isolate. Up to [uploadConcurrency] files are uploaded in parallel and progress
 /// is reported across the complete list.
 class HttpUploadFilesTask implements BaseHttpUploadTask {
   final String? remoteSessionId;
   final List<HttpUploadFile> files;
   final Device device;
 
+  final UsbUploadRoute? usbRoute;
+
   HttpUploadFilesTask({
+    this.usbRoute,
     required this.remoteSessionId,
     required this.files,
     required this.device,
@@ -142,8 +144,9 @@ Future<void> setupHttpUploadIsolate(
 
       final cancelToken = createCancellationToken();
       ref.read(_cancelTokenProvider).putIfAbsent(task.id, () => cancelToken);
+      final pool = Pool(uploadConcurrency(uploadTask.usbRoute?.linkMbps, uploadTask.files.map((file) => file.fileSize)));
       try {
-        await Pool(_concurrency).forEach<HttpUploadFile, void>(uploadTask.files, (file) async {
+        await pool.forEach<HttpUploadFile, void>(uploadTask.files, (file) async {
           if (!ref.read(_cancelTokenProvider).containsKey(task.id)) {
             // the task was canceled, do not upload the remaining files
             return;
@@ -161,6 +164,7 @@ Future<void> setupHttpUploadIsolate(
             final isContentUri = filePath?.startsWith('content://') ?? false;
 
             for (var attempt = 1; ; attempt++) {
+              uploadTask.usbRoute?.check();
               // The file descriptor is consumed by the upload, so a fresh one
               // is needed for every attempt.
               final fileDescriptor = isContentUri ? await getFileDescriptorAndroid(uri: filePath!) : null;
@@ -227,6 +231,7 @@ Future<void> setupHttpUploadIsolate(
         );
       } finally {
         ref.read(_cancelTokenProvider).remove(task.id);
+        await pool.close();
       }
     },
   );

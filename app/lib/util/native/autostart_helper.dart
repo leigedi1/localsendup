@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:localsend_app/config/brand.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:logging/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -19,8 +20,8 @@ Future<bool> enableAutoStart({required bool startHidden}) async {
             '''
 [Desktop Entry]
 Type=Application
-Name=${packageInfo.appName}
-Comment=${packageInfo.appName} startup script
+Name=$appDisplayName
+Comment=$appDisplayName startup script
 Icon=${packageInfo.packageName}
 Exec=${Platform.resolvedExecutable}${startHidden ? ' $startHiddenFlag' : ''}
 StartupNotify=false
@@ -39,7 +40,7 @@ Terminal=false
       case TargetPlatform.windows:
         _getWindowsRegistryKey().createValue(
           RegistryValue.string(
-            _windowsRegistryKeyValue,
+            appDisplayName,
             '"${Platform.resolvedExecutable}"${startHidden ? ' $startHiddenFlag' : ''}',
           ),
         );
@@ -67,7 +68,7 @@ Future<bool> disableAutoStart() async {
         await setLaunchAtLogin(false);
         break;
       case TargetPlatform.windows:
-        _getWindowsRegistryKey().deleteValue(_windowsRegistryKeyValue);
+        _getWindowsRegistryKey().deleteValue(appDisplayName);
         break;
       default:
         break;
@@ -87,7 +88,7 @@ Future<bool> isAutoStartEnabled() async {
     case TargetPlatform.macOS:
       return await getLaunchAtLogin();
     case TargetPlatform.windows:
-      return _getWindowsRegistryKey().getStringValue(_windowsRegistryKeyValue)?.contains(Platform.resolvedExecutable) ?? false;
+      return _getWindowsRegistryKey().getStringValue(appDisplayName)?.contains(Platform.resolvedExecutable) ?? false;
     default:
       return false;
   }
@@ -105,13 +106,11 @@ Future<bool> isAutoStartHidden() async {
     case TargetPlatform.macOS:
       return await getLaunchAtLoginMinimized();
     case TargetPlatform.windows:
-      return _getWindowsRegistryKey().getStringValue(_windowsRegistryKeyValue)?.contains(startHiddenFlag) ?? false;
+      return _getWindowsRegistryKey().getStringValue(appDisplayName)?.contains(startHiddenFlag) ?? false;
     default:
       return false;
   }
 }
-
-const _windowsRegistryKeyValue = 'LocalSend';
 
 RegistryKey _getWindowsRegistryKey() {
   return Registry.openPath(

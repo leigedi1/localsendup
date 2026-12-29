@@ -23,5 +23,6 @@ function Resolve-Symlinks {
     $realPath
 }
 
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $path=Resolve-Symlinks -Path $args[0]
 Write-Host $path

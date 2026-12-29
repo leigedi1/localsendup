@@ -40,66 +40,248 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'localsendup';
   @override
-  late final Translations$general$zh_CN general = Translations$general$zh_CN.internal(_root);
+  late final _Translations$up$zh_CN up = _Translations$up$zh_CN._(_root);
   @override
-  late final Translations$receiveTab$zh_CN receiveTab = Translations$receiveTab$zh_CN.internal(_root);
+  late final _Translations$usb$zh_CN usb = _Translations$usb$zh_CN._(_root);
   @override
-  late final Translations$sendTab$zh_CN sendTab = Translations$sendTab$zh_CN.internal(_root);
+  late final _Translations$general$zh_CN general = _Translations$general$zh_CN._(_root);
   @override
-  late final Translations$settingsTab$zh_CN settingsTab = Translations$settingsTab$zh_CN.internal(_root);
+  late final _Translations$receiveTab$zh_CN receiveTab = _Translations$receiveTab$zh_CN._(_root);
   @override
-  late final Translations$troubleshootPage$zh_CN troubleshootPage = Translations$troubleshootPage$zh_CN.internal(_root);
+  late final _Translations$sendTab$zh_CN sendTab = _Translations$sendTab$zh_CN._(_root);
   @override
-  late final Translations$networkInterfacesPage$zh_CN networkInterfacesPage = Translations$networkInterfacesPage$zh_CN.internal(_root);
+  late final _Translations$settingsTab$zh_CN settingsTab = _Translations$settingsTab$zh_CN._(_root);
   @override
-  late final Translations$receiveHistoryPage$zh_CN receiveHistoryPage = Translations$receiveHistoryPage$zh_CN.internal(_root);
+  late final _Translations$troubleshootPage$zh_CN troubleshootPage = _Translations$troubleshootPage$zh_CN._(_root);
   @override
-  late final Translations$apkPickerPage$zh_CN apkPickerPage = Translations$apkPickerPage$zh_CN.internal(_root);
+  late final _Translations$networkInterfacesPage$zh_CN networkInterfacesPage = _Translations$networkInterfacesPage$zh_CN._(_root);
   @override
-  late final Translations$selectedFilesPage$zh_CN selectedFilesPage = Translations$selectedFilesPage$zh_CN.internal(_root);
+  late final _Translations$receiveHistoryPage$zh_CN receiveHistoryPage = _Translations$receiveHistoryPage$zh_CN._(_root);
   @override
-  late final Translations$deviceDetailsPage$zh_CN deviceDetailsPage = Translations$deviceDetailsPage$zh_CN.internal(_root);
+  late final _Translations$apkPickerPage$zh_CN apkPickerPage = _Translations$apkPickerPage$zh_CN._(_root);
   @override
-  late final Translations$verifyPage$zh_CN verifyPage = Translations$verifyPage$zh_CN.internal(_root);
+  late final _Translations$selectedFilesPage$zh_CN selectedFilesPage = _Translations$selectedFilesPage$zh_CN._(_root);
   @override
-  late final Translations$receivePage$zh_CN receivePage = Translations$receivePage$zh_CN.internal(_root);
+  late final _Translations$deviceDetailsPage$zh_CN deviceDetailsPage = _Translations$deviceDetailsPage$zh_CN._(_root);
   @override
-  late final Translations$receiveOptionsPage$zh_CN receiveOptionsPage = Translations$receiveOptionsPage$zh_CN.internal(_root);
+  late final _Translations$verifyPage$zh_CN verifyPage = _Translations$verifyPage$zh_CN._(_root);
   @override
-  late final Translations$sendPage$zh_CN sendPage = Translations$sendPage$zh_CN.internal(_root);
+  late final _Translations$receivePage$zh_CN receivePage = _Translations$receivePage$zh_CN._(_root);
   @override
-  late final Translations$progressPage$zh_CN progressPage = Translations$progressPage$zh_CN.internal(_root);
+  late final _Translations$receiveOptionsPage$zh_CN receiveOptionsPage = _Translations$receiveOptionsPage$zh_CN._(_root);
   @override
-  late final Translations$webSharePage$zh_CN webSharePage = Translations$webSharePage$zh_CN.internal(_root);
+  late final _Translations$sendPage$zh_CN sendPage = _Translations$sendPage$zh_CN._(_root);
   @override
-  late final Translations$webReceivePage$zh_CN webReceivePage = Translations$webReceivePage$zh_CN.internal(_root);
+  late final _Translations$progressPage$zh_CN progressPage = _Translations$progressPage$zh_CN._(_root);
   @override
-  late final Translations$aboutPage$zh_CN aboutPage = Translations$aboutPage$zh_CN.internal(_root);
+  late final _Translations$webSharePage$zh_CN webSharePage = _Translations$webSharePage$zh_CN._(_root);
   @override
-  late final Translations$donationPage$zh_CN donationPage = Translations$donationPage$zh_CN.internal(_root);
+  late final _Translations$webReceivePage$zh_CN webReceivePage = _Translations$webReceivePage$zh_CN._(_root);
   @override
-  late final Translations$changelogPage$zh_CN changelogPage = Translations$changelogPage$zh_CN.internal(_root);
+  late final _Translations$aboutPage$zh_CN aboutPage = _Translations$aboutPage$zh_CN._(_root);
   @override
-  late final Translations$whatsNewPage$zh_CN whatsNewPage = Translations$whatsNewPage$zh_CN.internal(_root);
+  late final _Translations$donationPage$zh_CN donationPage = _Translations$donationPage$zh_CN._(_root);
   @override
-  late final Translations$aliasGenerator$zh_CN aliasGenerator = Translations$aliasGenerator$zh_CN.internal(_root);
+  late final _Translations$changelogPage$zh_CN changelogPage = _Translations$changelogPage$zh_CN._(_root);
   @override
-  late final Translations$dialogs$zh_CN dialogs = Translations$dialogs$zh_CN.internal(_root);
+  late final _Translations$whatsNewPage$zh_CN whatsNewPage = _Translations$whatsNewPage$zh_CN._(_root);
   @override
-  late final Translations$sanitization$zh_CN sanitization = Translations$sanitization$zh_CN.internal(_root);
+  late final _Translations$aliasGenerator$zh_CN aliasGenerator = _Translations$aliasGenerator$zh_CN._(_root);
   @override
-  late final Translations$tray$zh_CN tray = Translations$tray$zh_CN.internal(_root);
+  late final _Translations$dialogs$zh_CN dialogs = _Translations$dialogs$zh_CN._(_root);
   @override
-  late final Translations$web$zh_CN web = Translations$web$zh_CN.internal(_root);
+  late final _Translations$sanitization$zh_CN sanitization = _Translations$sanitization$zh_CN._(_root);
   @override
-  late final Translations$assetPicker$zh_CN assetPicker = Translations$assetPicker$zh_CN.internal(_root);
+  late final _Translations$tray$zh_CN tray = _Translations$tray$zh_CN._(_root);
+  @override
+  late final _Translations$web$zh_CN web = _Translations$web$zh_CN._(_root);
+  @override
+  late final _Translations$assetPicker$zh_CN assetPicker = _Translations$assetPicker$zh_CN._(_root);
+}
+
+// Path: up
+class _Translations$up$zh_CN extends Translations$up$en {
+  _Translations$up$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get collapse => '收起侧栏';
+  @override
+  String get expand => '展开侧栏';
+  @override
+  String get rename => '点击修改设备名';
+  @override
+  String get saved => '设备名已保存';
+  @override
+  String get busy => '传输或网页分享结束后再修改设备名';
+  @override
+  String get ready => '等待接收';
+  @override
+  String get local => '本机';
+  @override
+  String get cable => 'USB 连接';
+  @override
+  String get mtp => '安卓直传';
+  @override
+  String get mtpHelp => '用数据线连接手机，解锁后选择“文件传输 / MTP”。无需开启网络共享。';
+  @override
+  String get browse => '浏览手机';
+  @override
+  String get empty => '此文件夹为空';
+  @override
+  String get toPhone => '发到这里';
+  @override
+  String get fromPhone => '保存到电脑';
+  @override
+  String get retry => '重试失败项';
+  @override
+  String get failed => '传输失败';
+  @override
+  String get cancelled => '已取消';
+  @override
+  String get done => '传输完成';
+  @override
+  String get storage => '选择存储位置';
+  @override
+  String get mtpError => '无法访问设备，请解锁手机、检查 USB 授权后刷新。';
+  @override
+  String get mtpFiles => '将发送已选的本地文件，其他内容请通过网络发送。文件会保存到当前目录。';
+  @override
+  String get mtpPick => '从电脑选择文件';
+  @override
+  String get remaining => '预计剩余';
+  @override
+  String get check => '确认传输';
+  @override
+  String get privacyLocal => '局域网与 USB';
+  @override
+  String get privacyDetails => '局域网发现会向同一网络广播设备名、型号、地址和设备标识。文件由你选择并直接传给接收方。USB 网络使用相同的传输协议。MTP 通过 Windows 访问你授权的便携设备，按需读取文件列表和选定文件，无需账户。';
+  @override
+  String get privacyAccount =>
+      '选择在线传输时，Airhandup 负责注册、认证和设备配对。localsendup 不保存账户密码或登录令牌。Airhandup 账户服务会暂存设备名、连接地址、证书指纹及在线状态，帮助同一账户的设备直连。中转服务用于获取公网地址。直连失败时不会经服务器转发文件。';
+  @override
+  String get privacyDisk => '设备身份、设置、收藏和接收记录保存在本机。清除记录不会删除已接收的文件。浏览器分享和自动接收会改变谁能访问或写入文件，请仅在可信网络开启。';
+  @override
+  String get storageLocal => '本地数据';
+  @override
+  String get about => 'localsendup 是基于 LocalSend 的独立文件传输项目。你可以在局域网内分享文件、用 USB 连接电脑，或直接管理安卓手机中的文件。在线直连由可选的 Airhandup 提供。';
+  @override
+  String get license => '开源许可与致谢';
+  @override
+  String get project => 'GitHub 项目主页';
+  @override
+  String get checkUpdates => '检查更新';
+  @override
+  String get checking => '正在检查 GitHub Releases…';
+  @override
+  String get currentVersion => '当前已是最新版本';
+  @override
+  String get noRelease => '暂未发布适用版本';
+  @override
+  String get checkFailed => '无法检查更新，请稍后重试';
+  @override
+  String get newRelease => '发现新版本';
+  @override
+  String get viewReleases => '查看发布页';
+  @override
+  String get privacyUpdates => '仅在点击“检查更新”时向 GitHub 请求公开版本列表。请求不包含设备名称、账户信息或文件。';
+  @override
+  String get online => '在线文件传输';
+  @override
+  String get login => '登录';
+  @override
+  String get register => '注册';
+  @override
+  String get signout => '断开账户';
+  @override
+  String get offline => '未连接';
+  @override
+  String get download => '下载 Airhandup';
+  @override
+  String get install => '没有找到 Airhandup。前往 air.wole110.me 下载，或手动选择已安装的程序。';
+  @override
+  String get selectApp => '选择程序';
+  @override
+  String get auth => '请在 Airhandup 中登录或注册。两台设备需使用同一账户。';
+  @override
+  String get background => '请在两台电脑上保持 Airhandup 后台运行，并开启在线传输。';
+  @override
+  String get update => '当前 Airhandup 未响应，请确认已启动并支持文件直连接口。';
+  @override
+  String get requiresTls => '请先开启接收服务和 HTTPS 加密，并关闭网页分享。';
+  @override
+  String get waiting => '等待同一账户的其他设备上线';
+  @override
+  String get punching => '正在打洞…';
+  @override
+  String get direct => '打洞成功 · P2P 直连';
+  @override
+  String get unreachable => '打洞失败，将自动重试';
+  @override
+  String get stop => '停止在线传输';
+  @override
+  String get failedAuth => '账户服务或直连服务暂不可用';
+  @override
+  String get disabled => '未开启';
+  @override
+  String get connect => '开启在线传输';
+  @override
+  String get openAir => '打开 Airhandup';
+  @override
+  String get account => 'Airhandup 账户';
+  @override
+  String get more => '连接说明';
+  @override
+  String get back => '上一级';
+  @override
+  String get choose => '已选择';
+  @override
+  String get finish => '完成';
+}
+
+// Path: usb
+class _Translations$usb$zh_CN extends Translations$usb$en {
+  _Translations$usb$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'USB 有线传输';
+  @override
+  String get offline => '未检测到可用的 USB 网络';
+  @override
+  String get direct => '电脑直连';
+  @override
+  String get phone => '手机共享';
+  @override
+  String get adapter => 'USB 网卡';
+  @override
+  String get network => '网络';
+  @override
+  String get manual => '输入对端 IP';
+  @override
+  String get refresh => '刷新';
+  @override
+  String get unknown => '速率未知';
+  @override
+  String get hint => '请输入接收端显示的 USB IPv4 地址。';
+  @override
+  String get invalid => '该地址不在所选 USB 网络上，请检查接收端地址。';
+  @override
+  String get disconnected => 'USB 连接已变化，请重新连接后重试。';
+  @override
+  String get guide =>
+      'Windows  •  使用支持 USB4 或雷电联网的电脑和线缆，或带网卡驱动的 USB 桥接线。普通充电线无法连接两台电脑。\n\n安卓  •  开启 USB 网络共享。\niPhone  •  Windows 安装“Apple 设备”，手机信任电脑后开启个人热点。\n\n两端打开兼容的传输应用，选择附近带 USB 标记的设备，或输入对端 IP。这里显示链路速率，实际速度请看传输进度。';
 }
 
 // Path: general
-class Translations$general$zh_CN extends Translations$general$en {
-  Translations$general$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$general$zh_CN extends Translations$general$en {
+  _Translations$general$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -183,8 +365,8 @@ class Translations$general$zh_CN extends Translations$general$en {
 }
 
 // Path: receiveTab
-class Translations$receiveTab$zh_CN extends Translations$receiveTab$en {
-  Translations$receiveTab$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$receiveTab$zh_CN extends Translations$receiveTab$en {
+  _Translations$receiveTab$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -192,16 +374,16 @@ class Translations$receiveTab$zh_CN extends Translations$receiveTab$en {
   @override
   String get title => '接收';
   @override
-  late final Translations$receiveTab$infoBox$zh_CN infoBox = Translations$receiveTab$infoBox$zh_CN.internal(_root);
+  late final _Translations$receiveTab$infoBox$zh_CN infoBox = _Translations$receiveTab$infoBox$zh_CN._(_root);
   @override
-  late final Translations$receiveTab$quickSave$zh_CN quickSave = Translations$receiveTab$quickSave$zh_CN.internal(_root);
+  late final _Translations$receiveTab$quickSave$zh_CN quickSave = _Translations$receiveTab$quickSave$zh_CN._(_root);
   @override
   String get link => '通过链接接收';
 }
 
 // Path: sendTab
-class Translations$sendTab$zh_CN extends Translations$sendTab$en {
-  Translations$sendTab$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$sendTab$zh_CN extends Translations$sendTab$en {
+  _Translations$sendTab$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -209,9 +391,9 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
   @override
   String get title => '发送';
   @override
-  late final Translations$sendTab$selection$zh_CN selection = Translations$sendTab$selection$zh_CN.internal(_root);
+  late final _Translations$sendTab$selection$zh_CN selection = _Translations$sendTab$selection$zh_CN._(_root);
   @override
-  late final Translations$sendTab$picker$zh_CN picker = Translations$sendTab$picker$zh_CN.internal(_root);
+  late final _Translations$sendTab$picker$zh_CN picker = _Translations$sendTab$picker$zh_CN._(_root);
   @override
   String get shareIntentInfo => '你也可以通过移动设备中的“分享”功能更简单地发送文件。';
   @override
@@ -225,7 +407,7 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
   @override
   String get sendMode => '发送模式';
   @override
-  late final Translations$sendTab$sendModes$zh_CN sendModes = Translations$sendTab$sendModes$zh_CN.internal(_root);
+  late final _Translations$sendTab$sendModes$zh_CN sendModes = _Translations$sendTab$sendModes$zh_CN._(_root);
   @override
   String get sendModeHelp => '提示';
   @override
@@ -235,8 +417,8 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
 }
 
 // Path: settingsTab
-class Translations$settingsTab$zh_CN extends Translations$settingsTab$en {
-  Translations$settingsTab$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$settingsTab$zh_CN extends Translations$settingsTab$en {
+  _Translations$settingsTab$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -244,22 +426,22 @@ class Translations$settingsTab$zh_CN extends Translations$settingsTab$en {
   @override
   String get title => '设置';
   @override
-  late final Translations$settingsTab$general$zh_CN general = Translations$settingsTab$general$zh_CN.internal(_root);
+  late final _Translations$settingsTab$general$zh_CN general = _Translations$settingsTab$general$zh_CN._(_root);
   @override
-  late final Translations$settingsTab$receive$zh_CN receive = Translations$settingsTab$receive$zh_CN.internal(_root);
+  late final _Translations$settingsTab$receive$zh_CN receive = _Translations$settingsTab$receive$zh_CN._(_root);
   @override
-  late final Translations$settingsTab$send$zh_CN send = Translations$settingsTab$send$zh_CN.internal(_root);
+  late final _Translations$settingsTab$send$zh_CN send = _Translations$settingsTab$send$zh_CN._(_root);
   @override
-  late final Translations$settingsTab$network$zh_CN network = Translations$settingsTab$network$zh_CN.internal(_root);
+  late final _Translations$settingsTab$network$zh_CN network = _Translations$settingsTab$network$zh_CN._(_root);
   @override
-  late final Translations$settingsTab$other$zh_CN other = Translations$settingsTab$other$zh_CN.internal(_root);
+  late final _Translations$settingsTab$other$zh_CN other = _Translations$settingsTab$other$zh_CN._(_root);
   @override
   String get advancedSettings => '高级设置';
 }
 
 // Path: troubleshootPage
-class Translations$troubleshootPage$zh_CN extends Translations$troubleshootPage$en {
-  Translations$troubleshootPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$troubleshootPage$zh_CN extends Translations$troubleshootPage$en {
+  _Translations$troubleshootPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -273,16 +455,16 @@ class Translations$troubleshootPage$zh_CN extends Translations$troubleshootPage$
   @override
   String get fixButton => '自动修复';
   @override
-  late final Translations$troubleshootPage$firewall$zh_CN firewall = Translations$troubleshootPage$firewall$zh_CN.internal(_root);
+  late final _Translations$troubleshootPage$firewall$zh_CN firewall = _Translations$troubleshootPage$firewall$zh_CN._(_root);
   @override
-  late final Translations$troubleshootPage$noDiscovery$zh_CN noDiscovery = Translations$troubleshootPage$noDiscovery$zh_CN.internal(_root);
+  late final _Translations$troubleshootPage$noDiscovery$zh_CN noDiscovery = _Translations$troubleshootPage$noDiscovery$zh_CN._(_root);
   @override
-  late final Translations$troubleshootPage$noConnection$zh_CN noConnection = Translations$troubleshootPage$noConnection$zh_CN.internal(_root);
+  late final _Translations$troubleshootPage$noConnection$zh_CN noConnection = _Translations$troubleshootPage$noConnection$zh_CN._(_root);
 }
 
 // Path: networkInterfacesPage
-class Translations$networkInterfacesPage$zh_CN extends Translations$networkInterfacesPage$en {
-  Translations$networkInterfacesPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$networkInterfacesPage$zh_CN extends Translations$networkInterfacesPage$en {
+  _Translations$networkInterfacesPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -290,7 +472,7 @@ class Translations$networkInterfacesPage$zh_CN extends Translations$networkInter
   @override
   String get title => '网络接口';
   @override
-  String get info => '默认情况下，LocalSend 使用所有可用的网络接口。您可以在此处排除不需要的网络接口。您需要重新启动服务器以应用更改。';
+  String get info => '默认情况下，${_root.appName} 使用所有可用的网络接口。您可以在此处排除不需要的网络接口。您需要重新启动服务器以应用更改。';
   @override
   String get preview => '预览';
   @override
@@ -300,8 +482,8 @@ class Translations$networkInterfacesPage$zh_CN extends Translations$networkInter
 }
 
 // Path: receiveHistoryPage
-class Translations$receiveHistoryPage$zh_CN extends Translations$receiveHistoryPage$en {
-  Translations$receiveHistoryPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$receiveHistoryPage$zh_CN extends Translations$receiveHistoryPage$en {
+  _Translations$receiveHistoryPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -315,12 +497,12 @@ class Translations$receiveHistoryPage$zh_CN extends Translations$receiveHistoryP
   @override
   String get empty => '无历史记录。';
   @override
-  late final Translations$receiveHistoryPage$entryActions$zh_CN entryActions = Translations$receiveHistoryPage$entryActions$zh_CN.internal(_root);
+  late final _Translations$receiveHistoryPage$entryActions$zh_CN entryActions = _Translations$receiveHistoryPage$entryActions$zh_CN._(_root);
 }
 
 // Path: apkPickerPage
-class Translations$apkPickerPage$zh_CN extends Translations$apkPickerPage$en {
-  Translations$apkPickerPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$apkPickerPage$zh_CN extends Translations$apkPickerPage$en {
+  _Translations$apkPickerPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -336,8 +518,8 @@ class Translations$apkPickerPage$zh_CN extends Translations$apkPickerPage$en {
 }
 
 // Path: selectedFilesPage
-class Translations$selectedFilesPage$zh_CN extends Translations$selectedFilesPage$en {
-  Translations$selectedFilesPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$selectedFilesPage$zh_CN extends Translations$selectedFilesPage$en {
+  _Translations$selectedFilesPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -347,8 +529,8 @@ class Translations$selectedFilesPage$zh_CN extends Translations$selectedFilesPag
 }
 
 // Path: deviceDetailsPage
-class Translations$deviceDetailsPage$zh_CN extends Translations$deviceDetailsPage$en {
-  Translations$deviceDetailsPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$deviceDetailsPage$zh_CN extends Translations$deviceDetailsPage$en {
+  _Translations$deviceDetailsPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -360,16 +542,16 @@ class Translations$deviceDetailsPage$zh_CN extends Translations$deviceDetailsPag
   @override
   String get verify => '验证';
   @override
-  late final Translations$deviceDetailsPage$info$zh_CN info = Translations$deviceDetailsPage$info$zh_CN.internal(_root);
+  late final _Translations$deviceDetailsPage$info$zh_CN info = _Translations$deviceDetailsPage$info$zh_CN._(_root);
   @override
-  late final Translations$deviceDetailsPage$channels$zh_CN channels = Translations$deviceDetailsPage$channels$zh_CN.internal(_root);
+  late final _Translations$deviceDetailsPage$channels$zh_CN channels = _Translations$deviceDetailsPage$channels$zh_CN._(_root);
   @override
-  late final Translations$deviceDetailsPage$logs$zh_CN logs = Translations$deviceDetailsPage$logs$zh_CN.internal(_root);
+  late final _Translations$deviceDetailsPage$logs$zh_CN logs = _Translations$deviceDetailsPage$logs$zh_CN._(_root);
 }
 
 // Path: verifyPage
-class Translations$verifyPage$zh_CN extends Translations$verifyPage$en {
-  Translations$verifyPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$verifyPage$zh_CN extends Translations$verifyPage$en {
+  _Translations$verifyPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -385,8 +567,8 @@ class Translations$verifyPage$zh_CN extends Translations$verifyPage$en {
 }
 
 // Path: receivePage
-class Translations$receivePage$zh_CN extends Translations$receivePage$en {
-  Translations$receivePage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$receivePage$zh_CN extends Translations$receivePage$en {
+  _Translations$receivePage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -406,8 +588,8 @@ class Translations$receivePage$zh_CN extends Translations$receivePage$en {
 }
 
 // Path: receiveOptionsPage
-class Translations$receiveOptionsPage$zh_CN extends Translations$receiveOptionsPage$en {
-  Translations$receiveOptionsPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$receiveOptionsPage$zh_CN extends Translations$receiveOptionsPage$en {
+  _Translations$receiveOptionsPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -417,7 +599,7 @@ class Translations$receiveOptionsPage$zh_CN extends Translations$receiveOptionsP
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(LocalSend 文件夹)';
+  String get appDirectory => '(${_root.appName} 文件夹)';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -425,8 +607,8 @@ class Translations$receiveOptionsPage$zh_CN extends Translations$receiveOptionsP
 }
 
 // Path: sendPage
-class Translations$sendPage$zh_CN extends Translations$sendPage$en {
-  Translations$sendPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$sendPage$zh_CN extends Translations$sendPage$en {
+  _Translations$sendPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -444,8 +626,8 @@ class Translations$sendPage$zh_CN extends Translations$sendPage$en {
 }
 
 // Path: progressPage
-class Translations$progressPage$zh_CN extends Translations$progressPage$en {
-  Translations$progressPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$progressPage$zh_CN extends Translations$progressPage$en {
+  _Translations$progressPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -457,14 +639,14 @@ class Translations$progressPage$zh_CN extends Translations$progressPage$en {
   @override
   String get savedToGallery => '已保存到相册';
   @override
-  late final Translations$progressPage$total$zh_CN total = Translations$progressPage$total$zh_CN.internal(_root);
+  late final _Translations$progressPage$total$zh_CN total = _Translations$progressPage$total$zh_CN._(_root);
   @override
-  late final Translations$progressPage$remainingTime$zh_CN remainingTime = Translations$progressPage$remainingTime$zh_CN.internal(_root);
+  late final _Translations$progressPage$remainingTime$zh_CN remainingTime = _Translations$progressPage$remainingTime$zh_CN._(_root);
 }
 
 // Path: webSharePage
-class Translations$webSharePage$zh_CN extends Translations$webSharePage$en {
-  Translations$webSharePage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$webSharePage$zh_CN extends Translations$webSharePage$en {
+  _Translations$webSharePage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -496,14 +678,14 @@ class Translations$webSharePage$zh_CN extends Translations$webSharePage$en {
   @override
   String pinHint({required Object pin}) => 'PIN 为 “${pin}”';
   @override
-  String get encryptionHint => 'LocalSend 使用自签名证书。您需要在浏览器中允许它。';
+  String get encryptionHint => '${_root.appName} 使用自签名证书。您需要在浏览器中允许它。';
   @override
   String pendingRequests({required Object n}) => '待处理请求：${n}';
 }
 
 // Path: webReceivePage
-class Translations$webReceivePage$zh_CN extends Translations$webReceivePage$en {
-  Translations$webReceivePage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$webReceivePage$zh_CN extends Translations$webReceivePage$en {
+  _Translations$webReceivePage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -513,17 +695,17 @@ class Translations$webReceivePage$zh_CN extends Translations$webReceivePage$en {
 }
 
 // Path: aboutPage
-class Translations$aboutPage$zh_CN extends Translations$aboutPage$en {
-  Translations$aboutPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$aboutPage$zh_CN extends Translations$aboutPage$en {
+  _Translations$aboutPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
   // Translations
   @override
-  String get title => '关于 LocalSend';
+  String get title => '关于 ${_root.appName}';
   @override
   List<String> get description => [
-    'LocalSend 是一款免费的开源应用程序，可让您通过本地网络与附近的设备安全地分享文件和信息，而无需互联网连接。',
+    '${_root.appName} 是一款免费的开源应用程序，可让您通过本地网络与附近的设备安全地分享文件和信息，而无需互联网连接。',
     '本程序可在 Android、iOS、macOS、Windows 和 Linux 上使用。您可以在官方主页找到所有下载选项。',
   ];
   @override
@@ -537,8 +719,8 @@ class Translations$aboutPage$zh_CN extends Translations$aboutPage$en {
 }
 
 // Path: donationPage
-class Translations$donationPage$zh_CN extends Translations$donationPage$en {
-  Translations$donationPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$donationPage$zh_CN extends Translations$donationPage$en {
+  _Translations$donationPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -546,7 +728,7 @@ class Translations$donationPage$zh_CN extends Translations$donationPage$en {
   @override
   String get title => '捐赠';
   @override
-  String get info => 'LocalSend 免费、开源、无广告。如果您喜欢这款应用程序，可以捐款支持开发。';
+  String get info => '${_root.appName} 免费、开源、无广告。如果您喜欢这款应用程序，可以捐款支持开发。';
   @override
   String donate({required Object amount}) => '捐款 ${amount}';
   @override
@@ -556,8 +738,8 @@ class Translations$donationPage$zh_CN extends Translations$donationPage$en {
 }
 
 // Path: changelogPage
-class Translations$changelogPage$zh_CN extends Translations$changelogPage$en {
-  Translations$changelogPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$changelogPage$zh_CN extends Translations$changelogPage$en {
+  _Translations$changelogPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -567,8 +749,8 @@ class Translations$changelogPage$zh_CN extends Translations$changelogPage$en {
 }
 
 // Path: whatsNewPage
-class Translations$whatsNewPage$zh_CN extends Translations$whatsNewPage$en {
-  Translations$whatsNewPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$whatsNewPage$zh_CN extends Translations$whatsNewPage$en {
+  _Translations$whatsNewPage$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -576,12 +758,12 @@ class Translations$whatsNewPage$zh_CN extends Translations$whatsNewPage$en {
   @override
   String title({required Object version}) => '${version} 中的新增功能';
   @override
-  late final Translations$whatsNewPage$changes$zh_CN changes = Translations$whatsNewPage$changes$zh_CN.internal(_root);
+  late final _Translations$whatsNewPage$changes$zh_CN changes = _Translations$whatsNewPage$changes$zh_CN._(_root);
 }
 
 // Path: aliasGenerator
-class Translations$aliasGenerator$zh_CN extends Translations$aliasGenerator$en {
-  Translations$aliasGenerator$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$aliasGenerator$zh_CN extends Translations$aliasGenerator$en {
+  _Translations$aliasGenerator$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -661,72 +843,72 @@ class Translations$aliasGenerator$zh_CN extends Translations$aliasGenerator$en {
 }
 
 // Path: dialogs
-class Translations$dialogs$zh_CN extends Translations$dialogs$en {
-  Translations$dialogs$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$zh_CN extends Translations$dialogs$en {
+  _Translations$dialogs$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
   // Translations
   @override
-  late final Translations$dialogs$addFile$zh_CN addFile = Translations$dialogs$addFile$zh_CN.internal(_root);
+  late final _Translations$dialogs$addFile$zh_CN addFile = _Translations$dialogs$addFile$zh_CN._(_root);
   @override
-  late final Translations$dialogs$openFile$zh_CN openFile = Translations$dialogs$openFile$zh_CN.internal(_root);
+  late final _Translations$dialogs$openFile$zh_CN openFile = _Translations$dialogs$openFile$zh_CN._(_root);
   @override
-  late final Translations$dialogs$addressInput$zh_CN addressInput = Translations$dialogs$addressInput$zh_CN.internal(_root);
+  late final _Translations$dialogs$addressInput$zh_CN addressInput = _Translations$dialogs$addressInput$zh_CN._(_root);
   @override
-  late final Translations$dialogs$cancelSession$zh_CN cancelSession = Translations$dialogs$cancelSession$zh_CN.internal(_root);
+  late final _Translations$dialogs$cancelSession$zh_CN cancelSession = _Translations$dialogs$cancelSession$zh_CN._(_root);
   @override
-  late final Translations$dialogs$cannotOpenFile$zh_CN cannotOpenFile = Translations$dialogs$cannotOpenFile$zh_CN.internal(_root);
+  late final _Translations$dialogs$cannotOpenFile$zh_CN cannotOpenFile = _Translations$dialogs$cannotOpenFile$zh_CN._(_root);
   @override
-  late final Translations$dialogs$encryptionDisabledNotice$zh_CN encryptionDisabledNotice =
-      Translations$dialogs$encryptionDisabledNotice$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$errorDialog$zh_CN errorDialog = Translations$dialogs$errorDialog$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$favoriteDialog$zh_CN favoriteDialog = Translations$dialogs$favoriteDialog$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$favoriteDeleteDialog$zh_CN favoriteDeleteDialog = Translations$dialogs$favoriteDeleteDialog$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$favoriteEditDialog$zh_CN favoriteEditDialog = Translations$dialogs$favoriteEditDialog$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$fileInfo$zh_CN fileInfo = Translations$dialogs$fileInfo$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$fileNameInput$zh_CN fileNameInput = Translations$dialogs$fileNameInput$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$historyClearDialog$zh_CN historyClearDialog = Translations$dialogs$historyClearDialog$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$localNetworkUnauthorized$zh_CN localNetworkUnauthorized =
-      Translations$dialogs$localNetworkUnauthorized$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$messageInput$zh_CN messageInput = Translations$dialogs$messageInput$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$noFiles$zh_CN noFiles = Translations$dialogs$noFiles$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$noPermission$zh_CN noPermission = Translations$dialogs$noPermission$zh_CN.internal(_root);
-  @override
-  late final Translations$dialogs$notAvailableOnPlatform$zh_CN notAvailableOnPlatform = Translations$dialogs$notAvailableOnPlatform$zh_CN.internal(
+  late final _Translations$dialogs$encryptionDisabledNotice$zh_CN encryptionDisabledNotice = _Translations$dialogs$encryptionDisabledNotice$zh_CN._(
     _root,
   );
   @override
-  late final Translations$dialogs$qr$zh_CN qr = Translations$dialogs$qr$zh_CN.internal(_root);
+  late final _Translations$dialogs$errorDialog$zh_CN errorDialog = _Translations$dialogs$errorDialog$zh_CN._(_root);
   @override
-  late final Translations$dialogs$quickActions$zh_CN quickActions = Translations$dialogs$quickActions$zh_CN.internal(_root);
+  late final _Translations$dialogs$favoriteDialog$zh_CN favoriteDialog = _Translations$dialogs$favoriteDialog$zh_CN._(_root);
   @override
-  late final Translations$dialogs$quickSaveNotice$zh_CN quickSaveNotice = Translations$dialogs$quickSaveNotice$zh_CN.internal(_root);
+  late final _Translations$dialogs$favoriteDeleteDialog$zh_CN favoriteDeleteDialog = _Translations$dialogs$favoriteDeleteDialog$zh_CN._(_root);
   @override
-  late final Translations$dialogs$quickSaveFromFavoritesNotice$zh_CN quickSaveFromFavoritesNotice =
-      Translations$dialogs$quickSaveFromFavoritesNotice$zh_CN.internal(_root);
+  late final _Translations$dialogs$favoriteEditDialog$zh_CN favoriteEditDialog = _Translations$dialogs$favoriteEditDialog$zh_CN._(_root);
   @override
-  late final Translations$dialogs$pin$zh_CN pin = Translations$dialogs$pin$zh_CN.internal(_root);
+  late final _Translations$dialogs$fileInfo$zh_CN fileInfo = _Translations$dialogs$fileInfo$zh_CN._(_root);
   @override
-  late final Translations$dialogs$sendModeHelp$zh_CN sendModeHelp = Translations$dialogs$sendModeHelp$zh_CN.internal(_root);
+  late final _Translations$dialogs$fileNameInput$zh_CN fileNameInput = _Translations$dialogs$fileNameInput$zh_CN._(_root);
   @override
-  late final Translations$dialogs$zoom$zh_CN zoom = Translations$dialogs$zoom$zh_CN.internal(_root);
+  late final _Translations$dialogs$historyClearDialog$zh_CN historyClearDialog = _Translations$dialogs$historyClearDialog$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$localNetworkUnauthorized$zh_CN localNetworkUnauthorized = _Translations$dialogs$localNetworkUnauthorized$zh_CN._(
+    _root,
+  );
+  @override
+  late final _Translations$dialogs$messageInput$zh_CN messageInput = _Translations$dialogs$messageInput$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$noFiles$zh_CN noFiles = _Translations$dialogs$noFiles$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$noPermission$zh_CN noPermission = _Translations$dialogs$noPermission$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$notAvailableOnPlatform$zh_CN notAvailableOnPlatform = _Translations$dialogs$notAvailableOnPlatform$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$qr$zh_CN qr = _Translations$dialogs$qr$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$quickActions$zh_CN quickActions = _Translations$dialogs$quickActions$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$quickSaveNotice$zh_CN quickSaveNotice = _Translations$dialogs$quickSaveNotice$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$quickSaveFromFavoritesNotice$zh_CN quickSaveFromFavoritesNotice =
+      _Translations$dialogs$quickSaveFromFavoritesNotice$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$pin$zh_CN pin = _Translations$dialogs$pin$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$sendModeHelp$zh_CN sendModeHelp = _Translations$dialogs$sendModeHelp$zh_CN._(_root);
+  @override
+  late final _Translations$dialogs$zoom$zh_CN zoom = _Translations$dialogs$zoom$zh_CN._(_root);
 }
 
 // Path: sanitization
-class Translations$sanitization$zh_CN extends Translations$sanitization$en {
-  Translations$sanitization$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$sanitization$zh_CN extends Translations$sanitization$en {
+  _Translations$sanitization$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -738,8 +920,8 @@ class Translations$sanitization$zh_CN extends Translations$sanitization$en {
 }
 
 // Path: tray
-class Translations$tray$zh_CN extends Translations$tray$en {
-  Translations$tray$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$tray$zh_CN extends Translations$tray$en {
+  _Translations$tray$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -747,14 +929,14 @@ class Translations$tray$zh_CN extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => '退出 LocalSend';
+  String get close => '退出 ${_root.appName}';
   @override
   String get closeWindows => '退出';
 }
 
 // Path: web
-class Translations$web$zh_CN extends Translations$web$en {
-  Translations$web$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$web$zh_CN extends Translations$web$en {
+  _Translations$web$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -778,8 +960,8 @@ class Translations$web$zh_CN extends Translations$web$en {
 }
 
 // Path: assetPicker
-class Translations$assetPicker$zh_CN extends Translations$assetPicker$en {
-  Translations$assetPicker$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$assetPicker$zh_CN extends Translations$assetPicker$en {
+  _Translations$assetPicker$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -843,8 +1025,8 @@ class Translations$assetPicker$zh_CN extends Translations$assetPicker$en {
 }
 
 // Path: receiveTab.infoBox
-class Translations$receiveTab$infoBox$zh_CN extends Translations$receiveTab$infoBox$en {
-  Translations$receiveTab$infoBox$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$receiveTab$infoBox$zh_CN extends Translations$receiveTab$infoBox$en {
+  _Translations$receiveTab$infoBox$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -858,8 +1040,8 @@ class Translations$receiveTab$infoBox$zh_CN extends Translations$receiveTab$info
 }
 
 // Path: receiveTab.quickSave
-class Translations$receiveTab$quickSave$zh_CN extends Translations$receiveTab$quickSave$en {
-  Translations$receiveTab$quickSave$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$receiveTab$quickSave$zh_CN extends Translations$receiveTab$quickSave$en {
+  _Translations$receiveTab$quickSave$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -873,8 +1055,8 @@ class Translations$receiveTab$quickSave$zh_CN extends Translations$receiveTab$qu
 }
 
 // Path: sendTab.selection
-class Translations$sendTab$selection$zh_CN extends Translations$sendTab$selection$en {
-  Translations$sendTab$selection$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$sendTab$selection$zh_CN extends Translations$sendTab$selection$en {
+  _Translations$sendTab$selection$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -888,8 +1070,8 @@ class Translations$sendTab$selection$zh_CN extends Translations$sendTab$selectio
 }
 
 // Path: sendTab.picker
-class Translations$sendTab$picker$zh_CN extends Translations$sendTab$picker$en {
-  Translations$sendTab$picker$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$sendTab$picker$zh_CN extends Translations$sendTab$picker$en {
+  _Translations$sendTab$picker$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -909,8 +1091,8 @@ class Translations$sendTab$picker$zh_CN extends Translations$sendTab$picker$en {
 }
 
 // Path: sendTab.sendModes
-class Translations$sendTab$sendModes$zh_CN extends Translations$sendTab$sendModes$en {
-  Translations$sendTab$sendModes$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$sendTab$sendModes$zh_CN extends Translations$sendTab$sendModes$en {
+  _Translations$sendTab$sendModes$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -924,8 +1106,8 @@ class Translations$sendTab$sendModes$zh_CN extends Translations$sendTab$sendMode
 }
 
 // Path: settingsTab.general
-class Translations$settingsTab$general$zh_CN extends Translations$settingsTab$general$en {
-  Translations$settingsTab$general$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$settingsTab$general$zh_CN extends Translations$settingsTab$general$en {
+  _Translations$settingsTab$general$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -935,16 +1117,16 @@ class Translations$settingsTab$general$zh_CN extends Translations$settingsTab$ge
   @override
   String get brightness => '主题';
   @override
-  late final Translations$settingsTab$general$brightnessOptions$zh_CN brightnessOptions =
-      Translations$settingsTab$general$brightnessOptions$zh_CN.internal(_root);
+  late final _Translations$settingsTab$general$brightnessOptions$zh_CN brightnessOptions =
+      _Translations$settingsTab$general$brightnessOptions$zh_CN._(_root);
   @override
   String get color => '颜色';
   @override
-  late final Translations$settingsTab$general$colorOptions$zh_CN colorOptions = Translations$settingsTab$general$colorOptions$zh_CN.internal(_root);
+  late final _Translations$settingsTab$general$colorOptions$zh_CN colorOptions = _Translations$settingsTab$general$colorOptions$zh_CN._(_root);
   @override
   String get language => '语言';
   @override
-  late final Translations$settingsTab$general$languageOptions$zh_CN languageOptions = Translations$settingsTab$general$languageOptions$zh_CN.internal(
+  late final _Translations$settingsTab$general$languageOptions$zh_CN languageOptions = _Translations$settingsTab$general$languageOptions$zh_CN._(
     _root,
   );
   @override
@@ -962,7 +1144,7 @@ class Translations$settingsTab$general$zh_CN extends Translations$settingsTab$ge
   @override
   String get launchMinimized => '自动启动时隐藏窗口';
   @override
-  String get showInContextMenu => '在“发送到...”文件菜单中显示 LocalSend';
+  String get showInContextMenu => '在“发送到...”文件菜单中显示 ${_root.appName}';
   @override
   String get softwareRendering => '软件渲染';
   @override
@@ -972,8 +1154,8 @@ class Translations$settingsTab$general$zh_CN extends Translations$settingsTab$ge
 }
 
 // Path: settingsTab.receive
-class Translations$settingsTab$receive$zh_CN extends Translations$settingsTab$receive$en {
-  Translations$settingsTab$receive$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$settingsTab$receive$zh_CN extends Translations$settingsTab$receive$en {
+  _Translations$settingsTab$receive$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1001,8 +1183,8 @@ class Translations$settingsTab$receive$zh_CN extends Translations$settingsTab$re
 }
 
 // Path: settingsTab.send
-class Translations$settingsTab$send$zh_CN extends Translations$settingsTab$send$en {
-  Translations$settingsTab$send$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$settingsTab$send$zh_CN extends Translations$settingsTab$send$en {
+  _Translations$settingsTab$send$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1016,8 +1198,8 @@ class Translations$settingsTab$send$zh_CN extends Translations$settingsTab$send$
 }
 
 // Path: settingsTab.network
-class Translations$settingsTab$network$zh_CN extends Translations$settingsTab$network$en {
-  Translations$settingsTab$network$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$settingsTab$network$zh_CN extends Translations$settingsTab$network$en {
+  _Translations$settingsTab$network$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1039,9 +1221,7 @@ class Translations$settingsTab$network$zh_CN extends Translations$settingsTab$ne
   @override
   String get network => '网络';
   @override
-  late final Translations$settingsTab$network$networkOptions$zh_CN networkOptions = Translations$settingsTab$network$networkOptions$zh_CN.internal(
-    _root,
-  );
+  late final _Translations$settingsTab$network$networkOptions$zh_CN networkOptions = _Translations$settingsTab$network$networkOptions$zh_CN._(_root);
   @override
   String get discoveryTimeout => '搜索设备超时';
   @override
@@ -1059,8 +1239,8 @@ class Translations$settingsTab$network$zh_CN extends Translations$settingsTab$ne
 }
 
 // Path: settingsTab.other
-class Translations$settingsTab$other$zh_CN extends Translations$settingsTab$other$en {
-  Translations$settingsTab$other$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$settingsTab$other$zh_CN extends Translations$settingsTab$other$en {
+  _Translations$settingsTab$other$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1068,7 +1248,7 @@ class Translations$settingsTab$other$zh_CN extends Translations$settingsTab$othe
   @override
   String get title => '其他';
   @override
-  String get support => '支持 LocalSend';
+  String get support => '支持 ${_root.appName}';
   @override
   String get donate => '捐赠';
   @override
@@ -1078,8 +1258,8 @@ class Translations$settingsTab$other$zh_CN extends Translations$settingsTab$othe
 }
 
 // Path: troubleshootPage.firewall
-class Translations$troubleshootPage$firewall$zh_CN extends Translations$troubleshootPage$firewall$en {
-  Translations$troubleshootPage$firewall$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$troubleshootPage$firewall$zh_CN extends Translations$troubleshootPage$firewall$en {
+  _Translations$troubleshootPage$firewall$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1093,8 +1273,8 @@ class Translations$troubleshootPage$firewall$zh_CN extends Translations$troubles
 }
 
 // Path: troubleshootPage.noDiscovery
-class Translations$troubleshootPage$noDiscovery$zh_CN extends Translations$troubleshootPage$noDiscovery$en {
-  Translations$troubleshootPage$noDiscovery$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$troubleshootPage$noDiscovery$zh_CN extends Translations$troubleshootPage$noDiscovery$en {
+  _Translations$troubleshootPage$noDiscovery$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1106,8 +1286,8 @@ class Translations$troubleshootPage$noDiscovery$zh_CN extends Translations$troub
 }
 
 // Path: troubleshootPage.noConnection
-class Translations$troubleshootPage$noConnection$zh_CN extends Translations$troubleshootPage$noConnection$en {
-  Translations$troubleshootPage$noConnection$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$troubleshootPage$noConnection$zh_CN extends Translations$troubleshootPage$noConnection$en {
+  _Translations$troubleshootPage$noConnection$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1119,8 +1299,8 @@ class Translations$troubleshootPage$noConnection$zh_CN extends Translations$trou
 }
 
 // Path: receiveHistoryPage.entryActions
-class Translations$receiveHistoryPage$entryActions$zh_CN extends Translations$receiveHistoryPage$entryActions$en {
-  Translations$receiveHistoryPage$entryActions$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$receiveHistoryPage$entryActions$zh_CN extends Translations$receiveHistoryPage$entryActions$en {
+  _Translations$receiveHistoryPage$entryActions$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1136,8 +1316,8 @@ class Translations$receiveHistoryPage$entryActions$zh_CN extends Translations$re
 }
 
 // Path: deviceDetailsPage.info
-class Translations$deviceDetailsPage$info$zh_CN extends Translations$deviceDetailsPage$info$en {
-  Translations$deviceDetailsPage$info$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$deviceDetailsPage$info$zh_CN extends Translations$deviceDetailsPage$info$en {
+  _Translations$deviceDetailsPage$info$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1151,8 +1331,8 @@ class Translations$deviceDetailsPage$info$zh_CN extends Translations$deviceDetai
 }
 
 // Path: deviceDetailsPage.channels
-class Translations$deviceDetailsPage$channels$zh_CN extends Translations$deviceDetailsPage$channels$en {
-  Translations$deviceDetailsPage$channels$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$deviceDetailsPage$channels$zh_CN extends Translations$deviceDetailsPage$channels$en {
+  _Translations$deviceDetailsPage$channels$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1176,8 +1356,8 @@ class Translations$deviceDetailsPage$channels$zh_CN extends Translations$deviceD
 }
 
 // Path: deviceDetailsPage.logs
-class Translations$deviceDetailsPage$logs$zh_CN extends Translations$deviceDetailsPage$logs$en {
-  Translations$deviceDetailsPage$logs$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$deviceDetailsPage$logs$zh_CN extends Translations$deviceDetailsPage$logs$en {
+  _Translations$deviceDetailsPage$logs$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1197,14 +1377,14 @@ class Translations$deviceDetailsPage$logs$zh_CN extends Translations$deviceDetai
 }
 
 // Path: progressPage.total
-class Translations$progressPage$total$zh_CN extends Translations$progressPage$total$en {
-  Translations$progressPage$total$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$progressPage$total$zh_CN extends Translations$progressPage$total$en {
+  _Translations$progressPage$total$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
   // Translations
   @override
-  late final Translations$progressPage$total$title$zh_CN title = Translations$progressPage$total$title$zh_CN.internal(_root);
+  late final _Translations$progressPage$total$title$zh_CN title = _Translations$progressPage$total$title$zh_CN._(_root);
   @override
   String count({required Object curr, required Object n}) => '文件：${curr} / ${n}';
   @override
@@ -1214,8 +1394,8 @@ class Translations$progressPage$total$zh_CN extends Translations$progressPage$to
 }
 
 // Path: progressPage.remainingTime
-class Translations$progressPage$remainingTime$zh_CN extends Translations$progressPage$remainingTime$en {
-  Translations$progressPage$remainingTime$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$progressPage$remainingTime$zh_CN extends Translations$progressPage$remainingTime$en {
+  _Translations$progressPage$remainingTime$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1238,19 +1418,19 @@ class Translations$progressPage$remainingTime$zh_CN extends Translations$progres
 }
 
 // Path: whatsNewPage.changes
-class Translations$whatsNewPage$changes$zh_CN extends Translations$whatsNewPage$changes$en {
-  Translations$whatsNewPage$changes$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$whatsNewPage$changes$zh_CN extends Translations$whatsNewPage$changes$en {
+  _Translations$whatsNewPage$changes$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
   // Translations
   @override
-  late final Translations$whatsNewPage$changes$v1_18_0$zh_CN v1_18_0 = Translations$whatsNewPage$changes$v1_18_0$zh_CN.internal(_root);
+  late final _Translations$whatsNewPage$changes$v1_18_0$zh_CN v1_18_0 = _Translations$whatsNewPage$changes$v1_18_0$zh_CN._(_root);
 }
 
 // Path: dialogs.addFile
-class Translations$dialogs$addFile$zh_CN extends Translations$dialogs$addFile$en {
-  Translations$dialogs$addFile$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$addFile$zh_CN extends Translations$dialogs$addFile$en {
+  _Translations$dialogs$addFile$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1262,8 +1442,8 @@ class Translations$dialogs$addFile$zh_CN extends Translations$dialogs$addFile$en
 }
 
 // Path: dialogs.openFile
-class Translations$dialogs$openFile$zh_CN extends Translations$dialogs$openFile$en {
-  Translations$dialogs$openFile$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$openFile$zh_CN extends Translations$dialogs$openFile$en {
+  _Translations$dialogs$openFile$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1275,8 +1455,8 @@ class Translations$dialogs$openFile$zh_CN extends Translations$dialogs$openFile$
 }
 
 // Path: dialogs.addressInput
-class Translations$dialogs$addressInput$zh_CN extends Translations$dialogs$addressInput$en {
-  Translations$dialogs$addressInput$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$addressInput$zh_CN extends Translations$dialogs$addressInput$en {
+  _Translations$dialogs$addressInput$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1292,8 +1472,8 @@ class Translations$dialogs$addressInput$zh_CN extends Translations$dialogs$addre
 }
 
 // Path: dialogs.cancelSession
-class Translations$dialogs$cancelSession$zh_CN extends Translations$dialogs$cancelSession$en {
-  Translations$dialogs$cancelSession$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$cancelSession$zh_CN extends Translations$dialogs$cancelSession$en {
+  _Translations$dialogs$cancelSession$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1305,8 +1485,8 @@ class Translations$dialogs$cancelSession$zh_CN extends Translations$dialogs$canc
 }
 
 // Path: dialogs.cannotOpenFile
-class Translations$dialogs$cannotOpenFile$zh_CN extends Translations$dialogs$cannotOpenFile$en {
-  Translations$dialogs$cannotOpenFile$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$cannotOpenFile$zh_CN extends Translations$dialogs$cannotOpenFile$en {
+  _Translations$dialogs$cannotOpenFile$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1318,8 +1498,8 @@ class Translations$dialogs$cannotOpenFile$zh_CN extends Translations$dialogs$can
 }
 
 // Path: dialogs.encryptionDisabledNotice
-class Translations$dialogs$encryptionDisabledNotice$zh_CN extends Translations$dialogs$encryptionDisabledNotice$en {
-  Translations$dialogs$encryptionDisabledNotice$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$encryptionDisabledNotice$zh_CN extends Translations$dialogs$encryptionDisabledNotice$en {
+  _Translations$dialogs$encryptionDisabledNotice$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1331,8 +1511,8 @@ class Translations$dialogs$encryptionDisabledNotice$zh_CN extends Translations$d
 }
 
 // Path: dialogs.errorDialog
-class Translations$dialogs$errorDialog$zh_CN extends Translations$dialogs$errorDialog$en {
-  Translations$dialogs$errorDialog$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$errorDialog$zh_CN extends Translations$dialogs$errorDialog$en {
+  _Translations$dialogs$errorDialog$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1342,8 +1522,8 @@ class Translations$dialogs$errorDialog$zh_CN extends Translations$dialogs$errorD
 }
 
 // Path: dialogs.favoriteDialog
-class Translations$dialogs$favoriteDialog$zh_CN extends Translations$dialogs$favoriteDialog$en {
-  Translations$dialogs$favoriteDialog$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$favoriteDialog$zh_CN extends Translations$dialogs$favoriteDialog$en {
+  _Translations$dialogs$favoriteDialog$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1357,8 +1537,8 @@ class Translations$dialogs$favoriteDialog$zh_CN extends Translations$dialogs$fav
 }
 
 // Path: dialogs.favoriteDeleteDialog
-class Translations$dialogs$favoriteDeleteDialog$zh_CN extends Translations$dialogs$favoriteDeleteDialog$en {
-  Translations$dialogs$favoriteDeleteDialog$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$favoriteDeleteDialog$zh_CN extends Translations$dialogs$favoriteDeleteDialog$en {
+  _Translations$dialogs$favoriteDeleteDialog$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1370,8 +1550,8 @@ class Translations$dialogs$favoriteDeleteDialog$zh_CN extends Translations$dialo
 }
 
 // Path: dialogs.favoriteEditDialog
-class Translations$dialogs$favoriteEditDialog$zh_CN extends Translations$dialogs$favoriteEditDialog$en {
-  Translations$dialogs$favoriteEditDialog$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$favoriteEditDialog$zh_CN extends Translations$dialogs$favoriteEditDialog$en {
+  _Translations$dialogs$favoriteEditDialog$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1393,8 +1573,8 @@ class Translations$dialogs$favoriteEditDialog$zh_CN extends Translations$dialogs
 }
 
 // Path: dialogs.fileInfo
-class Translations$dialogs$fileInfo$zh_CN extends Translations$dialogs$fileInfo$en {
-  Translations$dialogs$fileInfo$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$fileInfo$zh_CN extends Translations$dialogs$fileInfo$en {
+  _Translations$dialogs$fileInfo$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1414,8 +1594,8 @@ class Translations$dialogs$fileInfo$zh_CN extends Translations$dialogs$fileInfo$
 }
 
 // Path: dialogs.fileNameInput
-class Translations$dialogs$fileNameInput$zh_CN extends Translations$dialogs$fileNameInput$en {
-  Translations$dialogs$fileNameInput$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$fileNameInput$zh_CN extends Translations$dialogs$fileNameInput$en {
+  _Translations$dialogs$fileNameInput$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1427,8 +1607,8 @@ class Translations$dialogs$fileNameInput$zh_CN extends Translations$dialogs$file
 }
 
 // Path: dialogs.historyClearDialog
-class Translations$dialogs$historyClearDialog$zh_CN extends Translations$dialogs$historyClearDialog$en {
-  Translations$dialogs$historyClearDialog$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$historyClearDialog$zh_CN extends Translations$dialogs$historyClearDialog$en {
+  _Translations$dialogs$historyClearDialog$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1440,8 +1620,8 @@ class Translations$dialogs$historyClearDialog$zh_CN extends Translations$dialogs
 }
 
 // Path: dialogs.localNetworkUnauthorized
-class Translations$dialogs$localNetworkUnauthorized$zh_CN extends Translations$dialogs$localNetworkUnauthorized$en {
-  Translations$dialogs$localNetworkUnauthorized$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$localNetworkUnauthorized$zh_CN extends Translations$dialogs$localNetworkUnauthorized$en {
+  _Translations$dialogs$localNetworkUnauthorized$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1449,14 +1629,14 @@ class Translations$dialogs$localNetworkUnauthorized$zh_CN extends Translations$d
   @override
   String get title => _root.dialogs.noPermission.title;
   @override
-  String get description => 'LocalSend 在没有扫描本地网络的权限的情况下无法找到其他设备。请在设置中授予此权限。';
+  String get description => '${_root.appName} 在没有扫描本地网络的权限的情况下无法找到其他设备。请在设置中授予此权限。';
   @override
   String get gotoSettings => '设置';
 }
 
 // Path: dialogs.messageInput
-class Translations$dialogs$messageInput$zh_CN extends Translations$dialogs$messageInput$en {
-  Translations$dialogs$messageInput$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$messageInput$zh_CN extends Translations$dialogs$messageInput$en {
+  _Translations$dialogs$messageInput$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1468,8 +1648,8 @@ class Translations$dialogs$messageInput$zh_CN extends Translations$dialogs$messa
 }
 
 // Path: dialogs.noFiles
-class Translations$dialogs$noFiles$zh_CN extends Translations$dialogs$noFiles$en {
-  Translations$dialogs$noFiles$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$noFiles$zh_CN extends Translations$dialogs$noFiles$en {
+  _Translations$dialogs$noFiles$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1481,8 +1661,8 @@ class Translations$dialogs$noFiles$zh_CN extends Translations$dialogs$noFiles$en
 }
 
 // Path: dialogs.noPermission
-class Translations$dialogs$noPermission$zh_CN extends Translations$dialogs$noPermission$en {
-  Translations$dialogs$noPermission$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$noPermission$zh_CN extends Translations$dialogs$noPermission$en {
+  _Translations$dialogs$noPermission$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1494,8 +1674,8 @@ class Translations$dialogs$noPermission$zh_CN extends Translations$dialogs$noPer
 }
 
 // Path: dialogs.notAvailableOnPlatform
-class Translations$dialogs$notAvailableOnPlatform$zh_CN extends Translations$dialogs$notAvailableOnPlatform$en {
-  Translations$dialogs$notAvailableOnPlatform$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$notAvailableOnPlatform$zh_CN extends Translations$dialogs$notAvailableOnPlatform$en {
+  _Translations$dialogs$notAvailableOnPlatform$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1507,8 +1687,8 @@ class Translations$dialogs$notAvailableOnPlatform$zh_CN extends Translations$dia
 }
 
 // Path: dialogs.qr
-class Translations$dialogs$qr$zh_CN extends Translations$dialogs$qr$en {
-  Translations$dialogs$qr$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$qr$zh_CN extends Translations$dialogs$qr$en {
+  _Translations$dialogs$qr$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1518,8 +1698,8 @@ class Translations$dialogs$qr$zh_CN extends Translations$dialogs$qr$en {
 }
 
 // Path: dialogs.quickActions
-class Translations$dialogs$quickActions$zh_CN extends Translations$dialogs$quickActions$en {
-  Translations$dialogs$quickActions$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$quickActions$zh_CN extends Translations$dialogs$quickActions$en {
+  _Translations$dialogs$quickActions$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1539,8 +1719,8 @@ class Translations$dialogs$quickActions$zh_CN extends Translations$dialogs$quick
 }
 
 // Path: dialogs.quickSaveNotice
-class Translations$dialogs$quickSaveNotice$zh_CN extends Translations$dialogs$quickSaveNotice$en {
-  Translations$dialogs$quickSaveNotice$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$quickSaveNotice$zh_CN extends Translations$dialogs$quickSaveNotice$en {
+  _Translations$dialogs$quickSaveNotice$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1552,8 +1732,8 @@ class Translations$dialogs$quickSaveNotice$zh_CN extends Translations$dialogs$qu
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
-class Translations$dialogs$quickSaveFromFavoritesNotice$zh_CN extends Translations$dialogs$quickSaveFromFavoritesNotice$en {
-  Translations$dialogs$quickSaveFromFavoritesNotice$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$quickSaveFromFavoritesNotice$zh_CN extends Translations$dialogs$quickSaveFromFavoritesNotice$en {
+  _Translations$dialogs$quickSaveFromFavoritesNotice$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1567,8 +1747,8 @@ class Translations$dialogs$quickSaveFromFavoritesNotice$zh_CN extends Translatio
 }
 
 // Path: dialogs.pin
-class Translations$dialogs$pin$zh_CN extends Translations$dialogs$pin$en {
-  Translations$dialogs$pin$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$pin$zh_CN extends Translations$dialogs$pin$en {
+  _Translations$dialogs$pin$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1578,8 +1758,8 @@ class Translations$dialogs$pin$zh_CN extends Translations$dialogs$pin$en {
 }
 
 // Path: dialogs.sendModeHelp
-class Translations$dialogs$sendModeHelp$zh_CN extends Translations$dialogs$sendModeHelp$en {
-  Translations$dialogs$sendModeHelp$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$sendModeHelp$zh_CN extends Translations$dialogs$sendModeHelp$en {
+  _Translations$dialogs$sendModeHelp$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1591,12 +1771,12 @@ class Translations$dialogs$sendModeHelp$zh_CN extends Translations$dialogs$sendM
   @override
   String get multiple => '发送文件给多个接收者。已选择的文件在发送后不会取消选择。';
   @override
-  String get link => '未安装 LocalSend 的接收者可以在浏览器中打开链接以下载选中的文件。';
+  String get link => '未安装 ${_root.appName} 的接收者可以在浏览器中打开链接以下载选中的文件。';
 }
 
 // Path: dialogs.zoom
-class Translations$dialogs$zoom$zh_CN extends Translations$dialogs$zoom$en {
-  Translations$dialogs$zoom$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$dialogs$zoom$zh_CN extends Translations$dialogs$zoom$en {
+  _Translations$dialogs$zoom$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1606,8 +1786,8 @@ class Translations$dialogs$zoom$zh_CN extends Translations$dialogs$zoom$en {
 }
 
 // Path: settingsTab.general.brightnessOptions
-class Translations$settingsTab$general$brightnessOptions$zh_CN extends Translations$settingsTab$general$brightnessOptions$en {
-  Translations$settingsTab$general$brightnessOptions$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$settingsTab$general$brightnessOptions$zh_CN extends Translations$settingsTab$general$brightnessOptions$en {
+  _Translations$settingsTab$general$brightnessOptions$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1621,8 +1801,8 @@ class Translations$settingsTab$general$brightnessOptions$zh_CN extends Translati
 }
 
 // Path: settingsTab.general.colorOptions
-class Translations$settingsTab$general$colorOptions$zh_CN extends Translations$settingsTab$general$colorOptions$en {
-  Translations$settingsTab$general$colorOptions$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$settingsTab$general$colorOptions$zh_CN extends Translations$settingsTab$general$colorOptions$en {
+  _Translations$settingsTab$general$colorOptions$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1636,8 +1816,8 @@ class Translations$settingsTab$general$colorOptions$zh_CN extends Translations$s
 }
 
 // Path: settingsTab.general.languageOptions
-class Translations$settingsTab$general$languageOptions$zh_CN extends Translations$settingsTab$general$languageOptions$en {
-  Translations$settingsTab$general$languageOptions$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$settingsTab$general$languageOptions$zh_CN extends Translations$settingsTab$general$languageOptions$en {
+  _Translations$settingsTab$general$languageOptions$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1647,8 +1827,8 @@ class Translations$settingsTab$general$languageOptions$zh_CN extends Translation
 }
 
 // Path: settingsTab.network.networkOptions
-class Translations$settingsTab$network$networkOptions$zh_CN extends Translations$settingsTab$network$networkOptions$en {
-  Translations$settingsTab$network$networkOptions$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$settingsTab$network$networkOptions$zh_CN extends Translations$settingsTab$network$networkOptions$en {
+  _Translations$settingsTab$network$networkOptions$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1660,8 +1840,8 @@ class Translations$settingsTab$network$networkOptions$zh_CN extends Translations
 }
 
 // Path: progressPage.total.title
-class Translations$progressPage$total$title$zh_CN extends Translations$progressPage$total$title$en {
-  Translations$progressPage$total$title$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$progressPage$total$title$zh_CN extends Translations$progressPage$total$title$en {
+  _Translations$progressPage$total$title$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 
@@ -1677,8 +1857,8 @@ class Translations$progressPage$total$title$zh_CN extends Translations$progressP
 }
 
 // Path: whatsNewPage.changes.v1_18_0
-class Translations$whatsNewPage$changes$v1_18_0$zh_CN extends Translations$whatsNewPage$changes$v1_18_0$en with WhatsNewStrings {
-  Translations$whatsNewPage$changes$v1_18_0$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+class _Translations$whatsNewPage$changes$v1_18_0$zh_CN extends Translations$whatsNewPage$changes$v1_18_0$en with WhatsNewStrings {
+  _Translations$whatsNewPage$changes$v1_18_0$zh_CN._(TranslationsZhCn root) : this._root = root, super.internal(root);
 
   final TranslationsZhCn _root; // ignore: unused_field
 

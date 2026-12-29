@@ -34,12 +34,12 @@ final _logger = Logger('PersistenceService');
 
 String get _windowsFile {
   final appData = Platform.environment['APPDATA'];
-  return '$appData\\LocalSend\\settings.json';
+  return '$appData\\localsendup\\settings.json';
 }
 
 String get _windowsLegacyFile {
   final appData = Platform.environment['APPDATA'];
-  return '$appData\\org.localsend\\localsend_app\\shared_preferences.json';
+  return '$appData\\localsendup\\shared_preferences.json';
 }
 
 // Version of the storage
@@ -111,8 +111,6 @@ class PersistenceService {
   static Future<PersistenceService> initialize({
     required bool supportsDynamicColors,
   }) async {
-    SharedPreferences prefs;
-
     final portableStore = SharedPreferencesPortable();
     bool usingLegacyStore = false;
     if (checkPlatform(const [TargetPlatform.windows, TargetPlatform.linux, TargetPlatform.macOS]) && portableStore.exists()) {
@@ -120,12 +118,13 @@ class PersistenceService {
       SharedPreferencesStorePlatform.instance = portableStore;
     } else if (defaultTargetPlatform == TargetPlatform.windows) {
       final legacyStore = SharedPreferencesFile(filePath: _windowsLegacyFile);
-      if (legacyStore.exists()) {
+      final currentStore = SharedPreferencesFile(filePath: _windowsFile);
+      if (!currentStore.exists() && legacyStore.exists()) {
         _logger.info('Using legacy settings. Will migrate in the next step.');
         SharedPreferencesStorePlatform.instance = legacyStore;
         usingLegacyStore = true;
       } else {
-        SharedPreferencesStorePlatform.instance = SharedPreferencesFile(filePath: _windowsFile);
+        SharedPreferencesStorePlatform.instance = currentStore;
       }
     }
 
@@ -145,17 +144,7 @@ class PersistenceService {
       }
     }
 
-    try {
-      prefs = await SharedPreferences.getInstance();
-    } catch (e) {
-      if (checkPlatform([TargetPlatform.windows])) {
-        _logger.info('Could not initialize SharedPreferences, trying to delete corrupted settings file', e);
-        File(_windowsFile).deleteSync();
-        prefs = await SharedPreferences.getInstance();
-      } else {
-        throw Exception('Could not initialize SharedPreferences');
-      }
-    }
+    final prefs = await SharedPreferences.getInstance();
 
     // Locale configuration upon persistence initialisation to prevent unlocalised Alias generation
     final persistedLocale = prefs.getString(_localeKey);

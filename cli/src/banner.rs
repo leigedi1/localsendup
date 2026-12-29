@@ -17,11 +17,11 @@ pub fn render(storage: &Repository, server: &ServerHandle) -> String {
         .enumerate()
         .map(|(i, line)| {
             let right = match i {
-                1 => "  LocalSend CLI",
+                1 => "  localsendup CLI",
                 2 => concat!("  v", env!("CARGO_PKG_VERSION")),
                 _ => "",
             };
-            format!("{}{right}", line.green())
+            format!("{}{right}", line.black().on_white())
         })
         .collect::<Vec<_>>()
         .join("\n");

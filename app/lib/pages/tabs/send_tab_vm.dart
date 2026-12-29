@@ -12,8 +12,10 @@ import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/native/usb_link.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
@@ -28,7 +30,7 @@ class SendTabVm {
   final List<String> localIps;
   final Iterable<Device> nearbyDevices;
   final List<FavoriteDevice> favoriteDevices;
-  final Future<void> Function(BuildContext context) onTapAddress;
+  final Future<void> Function(BuildContext context, {UsbLink? usbLink}) onTapAddress;
   final Future<void> Function(BuildContext context) onTapFavorite;
   final Future<void> Function(BuildContext context, SendMode mode) onTapSendMode;
   final Future<void> Function(BuildContext context, Device device) onTapDevice;
@@ -52,7 +54,8 @@ final sendTabVmProvider = ViewProvider((ref) {
   final sendMode = ref.watch(settingsProvider.select((s) => s.sendMode));
   final selectedFiles = ref.watch(selectedSendingFilesProvider);
   final localIps = ref.watch(localIpProvider).localIps;
-  final nearbyDevices = ref.watch(nearbyDevicesProvider).allDevices.values;
+  final links = ref.watch(usbProvider);
+  final nearbyDevices = ref.watch(nearbyDevicesProvider).allDevices.values.map((device) => wiredTarget(device, links)?.$1 ?? device).toList();
   final favoriteDevices = ref.watch(favoritesProvider);
 
   return SendTabVm(
@@ -61,7 +64,7 @@ final sendTabVmProvider = ViewProvider((ref) {
     localIps: localIps,
     nearbyDevices: nearbyDevices,
     favoriteDevices: favoriteDevices,
-    onTapAddress: (context) async {
+    onTapAddress: (context, {usbLink}) async {
       var files = ref.read(selectedSendingFilesProvider);
       if (files.isEmpty) {
         await AddFileDialog.open(
@@ -77,13 +80,14 @@ final sendTabVmProvider = ViewProvider((ref) {
       }
       final device = await showDialog<Device?>(
         context: context,
-        builder: (_) => const AddressInputDialog(),
+        builder: (_) => AddressInputDialog(usbLink: usbLink),
       );
       if (device != null && context.mounted) {
         await ref
             .notifier(sendProvider)
             .startSession(
               target: device,
+              usbLink: usbLink,
               files: files,
               background: false,
             );

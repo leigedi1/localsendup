@@ -1,4 +1,5 @@
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:localsend_app/config/brand.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:test/test.dart';
 
@@ -8,6 +9,14 @@ void main() {
       // The following test will fail if the i18n file is either not compiled
       // or there are compile-time errors.
       expect(AppLocale.en.translations.general.accept, 'Accept');
+      expect(AppLocale.values, [AppLocale.en, AppLocale.zhCn]);
+    });
+
+    test('All locales use the same display name as the OS integrations', () async {
+      for (final locale in AppLocale.values) {
+        final strings = await locale.build();
+        expect(strings.appName, appDisplayName, reason: locale.languageTag);
+      }
     });
 
     test('All locales should be supported by Flutter', () {

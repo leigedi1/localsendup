@@ -43,9 +43,11 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
   // Translations
 
-  /// en: 'LocalSend'
-  String get appName => 'LocalSend';
+  /// en: 'localsendup'
+  String get appName => 'localsendup';
 
+  late final Translations$up$en up = Translations$up$en.internal(_root);
+  late final Translations$usb$en usb = Translations$usb$en.internal(_root);
   late final Translations$general$en general = Translations$general$en.internal(_root);
   late final Translations$receiveTab$en receiveTab = Translations$receiveTab$en.internal(_root);
   late final Translations$sendTab$en sendTab = Translations$sendTab$en.internal(_root);
@@ -73,6 +75,267 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$tray$en tray = Translations$tray$en.internal(_root);
   late final Translations$web$en web = Translations$web$en.internal(_root);
   late final Translations$assetPicker$en assetPicker = Translations$assetPicker$en.internal(_root);
+}
+
+// Path: up
+class Translations$up$en {
+  Translations$up$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Collapse sidebar'
+  String get collapse => 'Collapse sidebar';
+
+  /// en: 'Expand sidebar'
+  String get expand => 'Expand sidebar';
+
+  /// en: 'Click to rename this device'
+  String get rename => 'Click to rename this device';
+
+  /// en: 'Device name saved'
+  String get saved => 'Device name saved';
+
+  /// en: 'Finish the transfer or web share before renaming.'
+  String get busy => 'Finish the transfer or web share before renaming.';
+
+  /// en: 'Ready to receive'
+  String get ready => 'Ready to receive';
+
+  /// en: 'This device'
+  String get local => 'This device';
+
+  /// en: 'USB connections'
+  String get cable => 'USB connections';
+
+  /// en: 'Android files'
+  String get mtp => 'Android files';
+
+  /// en: 'Connect with a data cable, unlock your phone and select File transfer / MTP. No tethering required.'
+  String get mtpHelp => 'Connect with a data cable, unlock your phone and select File transfer / MTP. No tethering required.';
+
+  /// en: 'Browse phone'
+  String get browse => 'Browse phone';
+
+  /// en: 'This folder is empty'
+  String get empty => 'This folder is empty';
+
+  /// en: 'Send here'
+  String get toPhone => 'Send here';
+
+  /// en: 'Save to PC'
+  String get fromPhone => 'Save to PC';
+
+  /// en: 'Retry failed'
+  String get retry => 'Retry failed';
+
+  /// en: 'Transfer failed'
+  String get failed => 'Transfer failed';
+
+  /// en: 'Cancelled'
+  String get cancelled => 'Cancelled';
+
+  /// en: 'Transfer complete'
+  String get done => 'Transfer complete';
+
+  /// en: 'Select storage'
+  String get storage => 'Select storage';
+
+  /// en: 'Cannot access device. Unlock it, check USB permissions and refresh.'
+  String get mtpError => 'Cannot access device. Unlock it, check USB permissions and refresh.';
+
+  /// en: 'Selected local files will be saved in this folder. Send other content over the network.'
+  String get mtpFiles => 'Selected local files will be saved in this folder. Send other content over the network.';
+
+  /// en: 'Choose files from PC'
+  String get mtpPick => 'Choose files from PC';
+
+  /// en: 'Remaining'
+  String get remaining => 'Remaining';
+
+  /// en: 'Confirm transfer'
+  String get check => 'Confirm transfer';
+
+  /// en: 'LAN and USB'
+  String get privacyLocal => 'LAN and USB';
+
+  /// en: 'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account.'
+  String get privacyDetails =>
+      'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account.';
+
+  /// en: 'Airhandup handles sign-up, authentication and pairing for optional online transfers. localsendup does not store passwords or session tokens. Airhandup temporarily processes device names, addresses, certificate fingerprints and presence to connect devices on your account. Its relay observes the public address. Files are not relayed when direct connection fails.'
+  String get privacyAccount =>
+      'Airhandup handles sign-up, authentication and pairing for optional online transfers. localsendup does not store passwords or session tokens. Airhandup temporarily processes device names, addresses, certificate fingerprints and presence to connect devices on your account. Its relay observes the public address. Files are not relayed when direct connection fails.';
+
+  /// en: 'Device identity, settings, favorites and receipt history are kept locally. Clearing history leaves downloaded files intact. Use browser sharing and automatic acceptance only on trusted networks.'
+  String get privacyDisk =>
+      'Device identity, settings, favorites and receipt history are kept locally. Clearing history leaves downloaded files intact. Use browser sharing and automatic acceptance only on trusted networks.';
+
+  /// en: 'Local data'
+  String get storageLocal => 'Local data';
+
+  /// en: 'localsendup is an independent file transfer project based on LocalSend. Share over LAN, connect computers via USB, or manage Android files directly. Airhandup optionally connects devices online.'
+  String get about =>
+      'localsendup is an independent file transfer project based on LocalSend. Share over LAN, connect computers via USB, or manage Android files directly. Airhandup optionally connects devices online.';
+
+  /// en: 'Open source licenses and credits'
+  String get license => 'Open source licenses and credits';
+
+  /// en: 'GitHub repository'
+  String get project => 'GitHub repository';
+
+  /// en: 'Check for updates'
+  String get checkUpdates => 'Check for updates';
+
+  /// en: 'Checking GitHub Releases…'
+  String get checking => 'Checking GitHub Releases…';
+
+  /// en: 'You’re up to date'
+  String get currentVersion => 'You’re up to date';
+
+  /// en: 'No matching release published yet'
+  String get noRelease => 'No matching release published yet';
+
+  /// en: 'Could not check for updates. Try again later.'
+  String get checkFailed => 'Could not check for updates. Try again later.';
+
+  /// en: 'Update available'
+  String get newRelease => 'Update available';
+
+  /// en: 'View releases'
+  String get viewReleases => 'View releases';
+
+  /// en: 'Checking for updates requests the public release list from GitHub only when you click the button. The request includes no device name, account data or files.'
+  String get privacyUpdates =>
+      'Checking for updates requests the public release list from GitHub only when you click the button. The request includes no device name, account data or files.';
+
+  /// en: 'Online transfer'
+  String get online => 'Online transfer';
+
+  /// en: 'Sign in'
+  String get login => 'Sign in';
+
+  /// en: 'Sign up'
+  String get register => 'Sign up';
+
+  /// en: 'Disconnect account'
+  String get signout => 'Disconnect account';
+
+  /// en: 'Disconnected'
+  String get offline => 'Disconnected';
+
+  /// en: 'Get Airhandup'
+  String get download => 'Get Airhandup';
+
+  /// en: 'Airhandup was not found. Download from air.wole110.me or locate your installation.'
+  String get install => 'Airhandup was not found. Download from air.wole110.me or locate your installation.';
+
+  /// en: 'Locate app'
+  String get selectApp => 'Locate app';
+
+  /// en: 'Sign in or register in Airhandup. Use the same account on both devices.'
+  String get auth => 'Sign in or register in Airhandup. Use the same account on both devices.';
+
+  /// en: 'Keep Airhandup running and enable online transfers on both computers.'
+  String get background => 'Keep Airhandup running and enable online transfers on both computers.';
+
+  /// en: 'Airhandup did not respond. Check that it is running and supports direct file transfer.'
+  String get update => 'Airhandup did not respond. Check that it is running and supports direct file transfer.';
+
+  /// en: 'Enable receiving and HTTPS, and stop web sharing first.'
+  String get requiresTls => 'Enable receiving and HTTPS, and stop web sharing first.';
+
+  /// en: 'Waiting for other devices on this account'
+  String get waiting => 'Waiting for other devices on this account';
+
+  /// en: 'Connecting…'
+  String get punching => 'Connecting…';
+
+  /// en: 'P2P connected'
+  String get direct => 'P2P connected';
+
+  /// en: 'Direct connection failed. Retrying…'
+  String get unreachable => 'Direct connection failed. Retrying…';
+
+  /// en: 'Stop online transfer'
+  String get stop => 'Stop online transfer';
+
+  /// en: 'Account or connection service unavailable'
+  String get failedAuth => 'Account or connection service unavailable';
+
+  /// en: 'Off'
+  String get disabled => 'Off';
+
+  /// en: 'Enable online transfer'
+  String get connect => 'Enable online transfer';
+
+  /// en: 'Open Airhandup'
+  String get openAir => 'Open Airhandup';
+
+  /// en: 'Airhandup account'
+  String get account => 'Airhandup account';
+
+  /// en: 'Connection guide'
+  String get more => 'Connection guide';
+
+  /// en: 'Up one level'
+  String get back => 'Up one level';
+
+  /// en: 'Selected'
+  String get choose => 'Selected';
+
+  /// en: 'Done'
+  String get finish => 'Done';
+}
+
+// Path: usb
+class Translations$usb$en {
+  Translations$usb$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'USB transfer'
+  String get title => 'USB transfer';
+
+  /// en: 'No active USB network'
+  String get offline => 'No active USB network';
+
+  /// en: 'PC link'
+  String get direct => 'PC link';
+
+  /// en: 'Phone'
+  String get phone => 'Phone';
+
+  /// en: 'USB Ethernet'
+  String get adapter => 'USB Ethernet';
+
+  /// en: 'Network'
+  String get network => 'Network';
+
+  /// en: 'Enter peer IP'
+  String get manual => 'Enter peer IP';
+
+  /// en: 'Refresh'
+  String get refresh => 'Refresh';
+
+  /// en: 'Speed unavailable'
+  String get unknown => 'Speed unavailable';
+
+  /// en: 'Enter the USB IPv4 address on the receiving device.'
+  String get hint => 'Enter the USB IPv4 address on the receiving device.';
+
+  /// en: 'This address is outside the selected USB connection.'
+  String get invalid => 'This address is outside the selected USB connection.';
+
+  /// en: 'USB connection changed. Reconnect and try again.'
+  String get disconnected => 'USB connection changed. Reconnect and try again.';
+
+  /// en: 'Windows • Use USB4 or Thunderbolt networking, or a USB bridge with a network driver. A charging cable alone cannot link two PCs. Android • Enable USB tethering. iPhone • Install Apple Devices on Windows, trust this PC and enable Personal Hotspot. Open a compatible app on both devices. Select a nearby device marked USB or enter its IP. Link rates are estimates. See transfer progress for actual speed.'
+  String get guide =>
+      'Windows  •  Use USB4 or Thunderbolt networking, or a USB bridge with a network driver. A charging cable alone cannot link two PCs.\n\nAndroid  •  Enable USB tethering.\niPhone  •  Install Apple Devices on Windows, trust this PC and enable Personal Hotspot.\n\nOpen a compatible app on both devices. Select a nearby device marked USB or enter its IP. Link rates are estimates. See transfer progress for actual speed.';
 }
 
 // Path: general
@@ -317,9 +580,9 @@ class Translations$networkInterfacesPage$en {
   /// en: 'Network Interfaces'
   String get title => 'Network Interfaces';
 
-  /// en: 'By default, LocalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.'
+  /// en: 'By default, localsendup uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.'
   String get info =>
-      'By default, LocalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.';
+      'By default, ${_root.appName} uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.';
 
   /// en: 'Preview'
   String get preview => 'Preview';
@@ -469,8 +732,8 @@ class Translations$receiveOptionsPage$en {
   /// en: 'Save to folder'
   String get destination => _root.settingsTab.receive.destination;
 
-  /// en: '(LocalSend folder)'
-  String get appDirectory => '(LocalSend folder)';
+  /// en: '(localsendup folder)'
+  String get appDirectory => '(${_root.appName} folder)';
 
   /// en: 'Save media to gallery'
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
@@ -569,8 +832,8 @@ class Translations$webSharePage$en {
   /// en: 'The PIN is "{pin}"'
   String pinHint({required Object pin}) => 'The PIN is "${pin}"';
 
-  /// en: 'LocalSend uses a self-signed certificate. You need to accept it in your browser.'
-  String get encryptionHint => 'LocalSend uses a self-signed certificate. You need to accept it in your browser.';
+  /// en: 'localsendup uses a self-signed certificate. You need to accept it in your browser.'
+  String get encryptionHint => '${_root.appName} uses a self-signed certificate. You need to accept it in your browser.';
 
   /// en: 'Pending requests: {n}'
   String pendingRequests({required Object n}) => 'Pending requests: ${n}';
@@ -596,11 +859,11 @@ class Translations$aboutPage$en {
 
   // Translations
 
-  /// en: 'About LocalSend'
-  String get title => 'About LocalSend';
+  /// en: 'About localsendup'
+  String get title => 'About ${_root.appName}';
 
   List<String> get description => [
-    'LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.',
+    '${_root.appName} is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.',
     'This app is available on Android, iOS, macOS, Windows and Linux. You can find all download options on the official homepage.',
   ];
 
@@ -628,8 +891,9 @@ class Translations$donationPage$en {
   /// en: 'Donate'
   String get title => 'Donate';
 
-  /// en: 'LocalSend is free, open-source and without any ads. If you like the app, you can support the development with a donation.'
-  String get info => 'LocalSend is free, open-source and without any ads. If you like the app, you can support the development with a donation.';
+  /// en: 'localsendup is free, open-source and without any ads. If you like the app, you can support the development with a donation.'
+  String get info =>
+      '${_root.appName} is free, open-source and without any ads. If you like the app, you can support the development with a donation.';
 
   /// en: 'Donate {amount}'
   String donate({required Object amount}) => 'Donate ${amount}';
@@ -814,8 +1078,8 @@ class Translations$tray$en {
   /// en: 'Open'
   String get open => _root.general.open;
 
-  /// en: 'Quit LocalSend'
-  String get close => 'Quit LocalSend';
+  /// en: 'Quit localsendup'
+  String get close => 'Quit ${_root.appName}';
 
   /// en: 'Exit'
   String get closeWindows => 'Exit';
@@ -1098,8 +1362,8 @@ class Translations$settingsTab$general$en {
   /// en: 'Autostart: Start hidden'
   String get launchMinimized => 'Autostart: Start hidden';
 
-  /// en: 'Show LocalSend in context menu'
-  String get showInContextMenu => 'Show LocalSend in context menu';
+  /// en: 'Show localsendup in context menu'
+  String get showInContextMenu => 'Show ${_root.appName} in context menu';
 
   /// en: 'Software rendering'
   String get softwareRendering => 'Software rendering';
@@ -1237,8 +1501,8 @@ class Translations$settingsTab$other$en {
   /// en: 'Other'
   String get title => 'Other';
 
-  /// en: 'Support LocalSend'
-  String get support => 'Support LocalSend';
+  /// en: 'Support localsendup'
+  String get support => 'Support ${_root.appName}';
 
   /// en: 'Donate'
   String get donate => 'Donate';
@@ -1697,9 +1961,9 @@ class Translations$dialogs$localNetworkUnauthorized$en {
   /// en: 'No permission'
   String get title => _root.dialogs.noPermission.title;
 
-  /// en: 'LocalSend can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.'
+  /// en: 'localsendup can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.'
   String get description =>
-      'LocalSend can\'t find other devices without having the permission to scan the local network. Please grant this permission in the settings.';
+      '${_root.appName} can\'t find other devices without having the permission to scan the local network. Please grant this permission in the settings.';
 
   /// en: 'Settings'
   String get gotoSettings => 'Settings';
@@ -1864,8 +2128,8 @@ class Translations$dialogs$sendModeHelp$en {
   /// en: 'Sends files to multiple recipients. Selection will not be cleared after finished files transfer.'
   String get multiple => 'Sends files to multiple recipients. Selection will not be cleared after finished files transfer.';
 
-  /// en: 'Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser.'
-  String get link => 'Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser.';
+  /// en: 'Recipients who do not have localsendup installed can download the selected files by opening the link in their browser.'
+  String get link => 'Recipients who do not have ${_root.appName} installed can download the selected files by opening the link in their browser.';
 }
 
 // Path: dialogs.zoom

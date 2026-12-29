@@ -81,12 +81,12 @@ void main() {
   });
 
   testWidgets('Without system patterns, a regional app locale is used', (tester) async {
-    final text = await _format(tester, device: const Locale('xx'), app: AppLocale.ptBr);
-    expect(text, '27/09/2026 15:54');
+    final text = await _format(tester, device: const Locale('xx'), app: AppLocale.zhCn);
+    expect(text, '2026/9/27 15:54');
   });
 
   testWidgets('Flexible day period falls back to the locale default', (tester) async {
-    final text = await _format(tester, device: const Locale('zh', 'TW'), app: AppLocale.zhTw, datePattern: 'y/M/d', timePattern: 'Bh:mm');
+    final text = await _format(tester, device: const Locale('zh', 'TW'), app: AppLocale.zhCn, datePattern: 'y/M/d', timePattern: 'Bh:mm');
     expect(text, '2026/9/27 下午3:54');
   });
 

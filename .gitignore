@@ -22,3 +22,13 @@
 
 # Generated at build time by makepri (see support/scripts/compile_windows_msix_helper.ps1)
 /support/build/msix/content/resources.pri
+
+# Local installer outputs, integration material for a separate project and private settings
+/test/
+/support/airhandup/
+.env
+.env.local
+*.pfx
+*.p12
+*.jks
+*.keystore

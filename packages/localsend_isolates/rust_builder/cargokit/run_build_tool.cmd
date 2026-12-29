@@ -9,6 +9,7 @@ if not exist "%CARGOKIT_TOOL_TEMP_DIR%" (
     mkdir "%CARGOKIT_TOOL_TEMP_DIR%"
 )
 cd /D "%CARGOKIT_TOOL_TEMP_DIR%"
+if not exist .dart_tool mkdir .dart_tool
 
 SET BUILD_TOOL_PKG_DIR=%BASEDIR%build_tool
 SET DART=%FLUTTER_ROOT%\bin\cache\dart-sdk\bin\dart
@@ -25,8 +26,10 @@ set BUILD_TOOL_PKG_DIR_POSIX=%BUILD_TOOL_PKG_DIR:\=/%
     echo.
     echo dependencies:
     echo   build_tool:
-    echo     path: %BUILD_TOOL_PKG_DIR_POSIX%
 ) >pubspec.yaml
+REM Dart requires UTF-8 even when the Windows console uses a legacy code page.
+powershell.exe -NoProfile -NonInteractive -Command "[IO.File]::AppendAllText((Join-Path $PWD 'pubspec.yaml'), '    path: ' + (ConvertTo-Json -Compress -InputObject $env:BUILD_TOOL_PKG_DIR_POSIX) + [Environment]::NewLine)"
+if errorlevel 1 exit /b 1
 
 if not exist bin (
     mkdir bin
@@ -78,7 +81,9 @@ REM which means  we need to do pub get and precompile
 if not exist "%PRECOMPILED%" (
     echo Running pub get in "%cd%"
     "%DART%" pub get --no-precompile
+    if errorlevel 1 exit /b 1
     "%DART%" compile kernel bin/build_tool_runner.dart
+    if errorlevel 1 exit /b 1
 )
 
 "%DART%" "%PRECOMPILED%" %*

@@ -22,7 +22,8 @@ Future<void> _migrate2() async {
   if (SharedPreferencesStorePlatform.instance is! SharedPreferencesPortable) {
     await enableContextMenu();
 
-    if (defaultTargetPlatform == TargetPlatform.windows) {
+    final store = SharedPreferencesStorePlatform.instance;
+    if (defaultTargetPlatform == TargetPlatform.windows && store is SharedPreferencesFile && store.getPath() == _windowsLegacyFile) {
       final newFolder = File(_windowsFile).parent;
       if (!newFolder.existsSync()) {
         newFolder.createSync(recursive: true);
@@ -31,9 +32,9 @@ Future<void> _migrate2() async {
       final legacyFile = File(_windowsLegacyFile);
       legacyFile.copySync(_windowsFile);
       try {
-        legacyFile.parent.parent.deleteSync(recursive: true);
+        legacyFile.deleteSync();
       } catch (e) {
-        _logger.warning('Failed to delete legacy folder: $e');
+        _logger.warning('Failed to delete legacy settings file: $e');
       }
       SharedPreferencesStorePlatform.instance = SharedPreferencesFile(filePath: _windowsFile);
     }

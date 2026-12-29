@@ -11,8 +11,8 @@
   #define ResultDir "D:\inno-result"
 #endif
 
-#define MyAppName "LocalSend"
-#define MyAppVersion "1.19.2"
+#define MyAppName "localsendup"
+#define MyAppVersion "0.0.1"
 #define MyAppPublisher "Tien Nam Do"
 #define MyAppURL "https://localsend.org"
 #define MyAppExeName "localsend_app.exe"
@@ -124,7 +124,7 @@ Filename: "powershell.exe"; Parameters: "-ExecutionPolicy Bypass -Command Get-Ap
 [Code]
 const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
-  RunValue = 'LocalSend';
+  RunValue = '{#MyAppName}';
 
 function IsAppExe(Path: String): Boolean;
 begin

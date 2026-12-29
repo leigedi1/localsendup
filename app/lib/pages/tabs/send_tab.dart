@@ -12,11 +12,13 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/usb_link.dart';
 import 'package:localsend_app/widget/big_button.dart';
 import 'package:localsend_app/widget/custom_icon_button.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
@@ -24,12 +26,14 @@ import 'package:localsend_app/widget/dialogs/send_mode_help_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/list_tile/device_placeholder_list_tile.dart';
+import 'package:localsend_app/widget/online_panel.dart';
 import 'package:localsend_app/widget/opacity_slideshow.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/responsive_wrap_view.dart';
 import 'package:localsend_app/widget/rotating_widget.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
+import 'package:localsend_app/widget/usb_transfer_panel.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
@@ -51,6 +55,7 @@ class SendTab extends StatelessWidget {
         final sizingInformation = SizingInformation(MediaQuery.sizeOf(context).width);
         final buttonWidth = sizingInformation.isDesktop ? BigButton.desktopWidth : BigButton.mobileWidth;
         final ref = context.ref;
+        final links = context.watch(usbProvider);
         return ResponsiveListView(
           padding: EdgeInsets.zero,
           children: [
@@ -168,6 +173,8 @@ class SendTab extends StatelessWidget {
                 ),
               ),
             ],
+            if (checkPlatform([TargetPlatform.windows])) OnlinePanel(onDevice: (device) => vm.onTapDevice(context, device)),
+            if (checkPlatform([TargetPlatform.windows])) UsbTransferPanel(onConnect: (link) => vm.onTapAddress(context, usbLink: link)),
             Row(
               children: [
                 const SizedBox(width: _horizontalPadding),
@@ -210,6 +217,7 @@ class SendTab extends StatelessWidget {
               ),
             ...vm.nearbyDevices.map((device) {
               final favoriteEntry = vm.favoriteDevices.findDevice(device);
+              final name = wiredTarget(device, links) == null ? favoriteEntry?.alias : '${favoriteEntry?.alias ?? device.alias}  ·  USB';
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10, left: _horizontalPadding, right: _horizontalPadding),
                 child: Hero(
@@ -218,13 +226,13 @@ class SendTab extends StatelessWidget {
                       ? _MultiSendDeviceListTile(
                           device: device,
                           isFavorite: favoriteEntry != null,
-                          nameOverride: favoriteEntry?.alias,
+                          nameOverride: name,
                           vm: vm,
                         )
                       : DeviceListTile(
                           device: device,
                           isFavorite: favoriteEntry != null,
-                          nameOverride: favoriteEntry?.alias,
+                          nameOverride: name,
                           onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
                           onTap: () async => await vm.onTapDevice(context, device),
                         ),

@@ -3,13 +3,11 @@ import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
-import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
 import 'package:localsend_app/util/ip_helper.dart';
@@ -17,9 +15,10 @@ import 'package:localsend_app/widget/animations/initial_fade_transition.dart';
 import 'package:localsend_app/widget/column_list_view.dart';
 import 'package:localsend_app/widget/custom_icon_button.dart';
 import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
+import 'package:localsend_app/widget/editable_device_name.dart';
 import 'package:localsend_app/widget/local_send_logo.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
-import 'package:localsend_app/widget/rotating_widget.dart';
+import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/util/sleep.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -57,6 +56,8 @@ class _ReceiveTabState extends State<ReceiveTab> {
 
   @override
   Widget build(BuildContext context) {
+    final links = context.watch(usbProvider);
+    final colors = Theme.of(context).colorScheme;
     final alias = context.watch(settingsProvider.select((s) => s.alias));
     final serverState = context.watch(serverProvider);
     final localIps = context.watch(localIpProvider.select((s) => s.localIps));
@@ -75,34 +76,65 @@ class _ReceiveTabState extends State<ReceiveTab> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        InitialFadeTransition(
-                          duration: const Duration(milliseconds: 300),
-                          delay: const Duration(milliseconds: 200),
-                          child: Consumer(
-                            builder: (context, ref) {
-                              final animations = ref.watch(animationProvider);
-                              final activeTab = ref.watch(homePageControllerProvider.select((state) => state.currentTab));
-                              return RotatingWidget(
-                                duration: const Duration(seconds: 15),
-                                spinning: serverState != null && animations && activeTab == HomeTab.receive,
-                                child: const LocalSendLogo(withText: false),
-                              );
-                            },
+                        const SizedBox(height: 40),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: colors.surfaceContainerLow,
+                            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+                          ),
+                          child: const Padding(padding: EdgeInsets.all(21), child: LocalSendLogo(withText: false, size: 90)),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'localsendup',
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1),
+                        ),
+                        const SizedBox(height: 32),
+                        DecoratedBox(
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: colors.secondaryContainer),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.circle, size: 8, color: serverState == null ? colors.outline : colors.primary),
+                                const SizedBox(width: 7),
+                                Text(
+                                  serverState == null ? t.general.offline : t.up.ready,
+                                  style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.onSecondaryContainer),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(serverState?.alias ?? alias, style: const TextStyle(fontSize: 48)),
+                        const SizedBox(height: 8),
+                        EditableDeviceName(
+                          name: alias,
+                          save: (name) async {
+                            final ref = context.ref;
+                            final current = ref.read(serverProvider);
+                            if (current?.session != null || current?.web != null) throw t.up.busy;
+                            await ref.notifier(settingsProvider).setAlias(name);
+                            if (current != null) {
+                              final latest = ref.read(serverProvider);
+                              if (latest != current) return;
+                              await ref.notifier(serverProvider).restartServer(alias: name, port: current.port, https: current.https);
+                              ref.redux(parentIsolateProvider).dispatch(IsolateDiscoveryRestartAction());
+                            }
+                          },
                         ),
                         InitialFadeTransition(
                           duration: const Duration(milliseconds: 300),
                           delay: const Duration(milliseconds: 500),
                           child: Text(
-                            serverState == null ? t.general.offline : localIps.map((ip) => '#${ip.visualId}').toSet().join(' '),
-                            style: const TextStyle(fontSize: 24),
+                            serverState == null ? '' : localIps.map((ip) => '#${ip.visualId}').toSet().join(' '),
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.onSurfaceVariant),
                             textAlign: TextAlign.center,
                           ),
                         ),
+                        if (serverState != null && links.isNotEmpty)
+                          FittedBox(fit: BoxFit.scaleDown, child: Text('USB  ${links.map((e) => e.local).join('  ·  ')}')),
                       ],
                     ),
                   ),

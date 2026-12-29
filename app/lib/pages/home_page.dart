@@ -3,19 +3,21 @@ import 'dart:io';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/config/init.dart';
-import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
+import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/widget/online_panel.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_app/widget/tv_side_menu_focus.dart';
 import 'package:refena_flutter/refena_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum HomeTab {
   receive(Icons.wifi),
@@ -57,6 +59,21 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with Refena {
+  UsbMonitor? _monitor;
+
+  @override
+  void dispose() {
+    _monitor?.dispose();
+    super.dispose();
+  }
+
+  bool? _collapsed;
+
+  Future<void> _toggleRail(bool expanded) async {
+    setState(() => _collapsed = expanded);
+    await (await SharedPreferences.getInstance()).setBool('up_collapsed', expanded);
+  }
+
   bool _dragAndDropIndicator = false;
 
   @override
@@ -66,6 +83,14 @@ class _HomePageState extends State<HomePage> with Refena {
     ensureRef((ref) async {
       ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(widget.initialTab));
       await postInit(context, ref, widget.appStart);
+      if (mounted && Platform.isWindows) {
+        final prefs = await SharedPreferences.getInstance();
+        if (!mounted) return;
+        setState(() => _collapsed ??= prefs.getBool('up_collapsed'));
+        final monitor = ref.read(usbMonitorProvider);
+        monitor.start();
+        _monitor = monitor;
+      }
     });
   }
 
@@ -75,6 +100,7 @@ class _HomePageState extends State<HomePage> with Refena {
     final vm = context.watch(homePageControllerProvider);
 
     return DropTarget(
+      enable: ModalRoute.isCurrentOf(context) ?? true,
       onDragEntered: (_) {
         setState(() {
           _dragAndDropIndicator = true;
@@ -108,29 +134,36 @@ class _HomePageState extends State<HomePage> with Refena {
       },
       child: ResponsiveBuilder(
         builder: (sizingInformation) {
+          final windows = Theme.of(context).platform == TargetPlatform.windows;
+          final width = MediaQuery.sizeOf(context).width;
+          final mobile = !windows && sizingInformation.isMobile;
+          final expanded = windows ? !(_collapsed ?? width < 700) && width >= 480 : sizingInformation.isDesktop;
           return Scaffold(
             body: TvSideMenuFocus(
               selectedIndex: vm.currentTab.index,
-              menu: sizingInformation.isMobile
+              menu: mobile
                   ? null
                   : NavigationRail(
                       selectedIndex: vm.currentTab.index,
                       onDestinationSelected: (index) => vm.changeTab(HomeTab.values[index]),
-                      extended: sizingInformation.isDesktop,
-                      backgroundColor: Theme.of(context).cardColorWithElevation,
-                      leading: sizingInformation.isDesktop
-                          ? const Column(
-                              children: [
-                                SizedBox(height: 20),
-                                Text(
-                                  'LocalSend',
-                                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-                                  textAlign: TextAlign.center,
-                                ),
-                                SizedBox(height: 20),
-                              ],
+                      extended: expanded,
+                      minWidth: 64,
+                      minExtendedWidth: 158,
+                      scrollable: true,
+                      groupAlignment: -1,
+                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                      leading: windows
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: IconButton(
+                                tooltip: expanded ? t.up.collapse : t.up.expand,
+                                onPressed: width < 480 ? null : () => _toggleRail(expanded),
+                                icon: Icon(expanded ? Icons.menu_open_rounded : Icons.menu_rounded),
+                              ),
                             )
-                          : null,
+                          : const SizedBox(height: 16),
+                      trailingAtBottom: true,
+                      trailing: windows ? AccountButton(expanded: expanded) : null,
                       destinations: HomeTab.values.map((tab) {
                         return NavigationRailDestination(
                           // The initial tab, not the current one: the tab is only set after the first frame.
@@ -140,7 +173,7 @@ class _HomePageState extends State<HomePage> with Refena {
                       }).toList(),
                     ),
               page: SafeArea(
-                left: sizingInformation.isMobile,
+                left: mobile,
                 child: Stack(
                   children: [
                     PageView(
@@ -171,7 +204,7 @@ class _HomePageState extends State<HomePage> with Refena {
                 ),
               ),
             ),
-            bottomNavigationBar: sizingInformation.isMobile
+            bottomNavigationBar: mobile
                 ? NavigationBar(
                     selectedIndex: vm.currentTab.index,
                     onDestinationSelected: (index) => vm.changeTab(HomeTab.values[index]),

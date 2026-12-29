@@ -37,9 +37,9 @@ Future<void> initTray() async {
         // tray_manager only resolves the asset path against the executable directory when it does not detect a sandbox,
         // and it treats $SNAP as one. The relative path would then reach libayatana-appindicator, which interprets
         // anything that is not absolute as an icon theme name. A snap sees the same paths as the host, so resolve it here.
-        icon = p.join(p.dirname(Platform.resolvedExecutable), 'data', 'flutter_assets', Assets.img.logo32White.path);
+        icon = p.join(p.dirname(Platform.resolvedExecutable), 'data', 'flutter_assets', Assets.img.logo32.path);
       } else {
-        icon = Assets.img.logo32White.path;
+        icon = Assets.img.logo32.path;
       }
       _logger.info('Using "$icon" as path of system tray icon');
       await tm.trayManager.setIcon(icon);
