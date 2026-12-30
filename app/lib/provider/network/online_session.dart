@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
+import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/util/native/airhand.dart';
 import 'package:localsend_app/util/native/android_online.dart';
@@ -22,8 +23,17 @@ final onlineSessionProvider = Provider(
       return server != null && server.https && server.web == null;
     },
     device: () => ref.read(deviceFullInfoProvider),
+    localIps: () => ref.read(localIpProvider).localIps,
   ),
 );
+
+List<String> _noIps() => const [];
+
+String sanitizeOnlineAlias(String raw) {
+  final cleaned = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '').trim();
+  if (cleaned.isEmpty) return 'Android';
+  return String.fromCharCodes(cleaned.runes.take(64));
+}
 
 const _resumeKey = 'up_online_resume';
 String _accountKey(int account) => sha256.convert(utf8.encode('localsendup-$account')).toString();
@@ -55,9 +65,17 @@ String _failureMessage(BridgeFailure failure) => switch (failure) {
 /// Older companions stop an active tunnel on status checks. After login,
 /// send only online heartbeats until the session or companion changes.
 class OnlineSession extends ChangeNotifier {
-  OnlineSession({required this.secure, required this.device, this.request = airhandRequest, this.running = airhandRunning, this.owns = ownsTunnel});
+  OnlineSession({
+    required this.secure,
+    required this.device,
+    this.localIps = _noIps,
+    this.request = airhandRequest,
+    this.running = airhandRunning,
+    this.owns = ownsTunnel,
+  });
   final bool Function() secure;
   final Device Function() device;
+  final List<String> Function() localIps;
   final Future<AirhandReply> Function(String, Map<String, Object>) request;
   final bool Function(String, int) running;
   final bool Function(String, int, int) owns;
@@ -247,6 +265,10 @@ class OnlineSession extends ChangeNotifier {
   String _androidHub = '';
   String _androidPin = '';
   bool _androidConfigured = false;
+  int _androidPort = 0;
+  String _androidAlias = '';
+  String _androidFingerprint = '';
+  String _androidIps = '';
   DateTime? _lastPublish;
   String? _lastOfferJson;
   bool _androidPublishing = false;
@@ -368,11 +390,13 @@ class OnlineSession extends ChangeNotifier {
       return;
     }
     final me = device();
+    final safeAlias = sanitizeOnlineAlias(me.alias);
+    final fp = me.fingerprint.toUpperCase();
     final rc = rustOnlineStart(
       hub: _androidHub,
       pin: _androidPin,
-      name: me.alias,
-      fingerprint: me.fingerprint.toUpperCase(),
+      name: safeAlias,
+      fingerprint: fp,
       port: me.port,
     );
     if (rc != 0) {
@@ -380,6 +404,10 @@ class OnlineSession extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    _androidPort = me.port;
+    _androidAlias = safeAlias;
+    _androidFingerprint = fp;
+    _androidIps = localIps().join(',');
     _timer = Timer.periodic(const Duration(milliseconds: 1500), (_) => unawaited(refresh()));
     notifyListeners();
     await refresh();
@@ -396,12 +424,25 @@ class OnlineSession extends ChangeNotifier {
         notifyListeners();
         return;
       }
-      final snap = rustOnlineSnapshot(device().fingerprint);
+      final me = device();
+      final safeAlias = sanitizeOnlineAlias(me.alias);
+      final fp = me.fingerprint.toUpperCase();
+      if (_androidPort != 0 && (me.port != _androidPort || safeAlias != _androidAlias || fp != _androidFingerprint)) {
+        _polling = false;
+        await androidSetOnline(true);
+        return;
+      }
+      final ipsNow = localIps().join(',');
+      if (ipsNow != _androidIps) {
+        _androidIps = ipsNow;
+        rustOnlineRefresh();
+      }
+      final snap = rustOnlineSnapshot(fp);
       if (generation != _generation) return;
       if (snap.state == 'error') {
         enabled = false;
         peers = [];
-        error = snap.error.isNotEmpty ? snap.error : t.up.onlineFileService;
+        error = t.up.onlineFileService;
         notifyListeners();
         return;
       }

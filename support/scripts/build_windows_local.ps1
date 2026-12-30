@@ -18,6 +18,17 @@ try {
         }
     }
 
+    $makecat = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makecat.exe' -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+    if ($makecat) {
+        Push-Location 'windows/driver'
+        try {
+            & $makecat.FullName -v 'localsendup_aoa.cdf'
+            if ($LASTEXITCODE) { throw 'makecat.exe failed to regenerate localsendup_aoa.cat.' }
+        } finally {
+            Pop-Location
+        }
+    }
+
     Remove-Item -LiteralPath 'build/flutter_assets' -Recurse -Force -ErrorAction SilentlyContinue
     flutter build windows --release --config-only --no-pub --tree-shake-icons --split-debug-info=build/symbols/windows
     if ($LASTEXITCODE) { throw 'Flutter configuration failed.' }

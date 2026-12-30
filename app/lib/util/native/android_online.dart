@@ -118,9 +118,14 @@ int rustOnlineSetPeers(List<dynamic> peers) {
   }
   return using((arena) {
     final fn = _rustLib().lookupFunction<Int32 Function(Pointer<Uint8>, IntPtr), int Function(Pointer<Uint8>, int)>('lsu_online_snapshot');
-    const cap = 65536;
-    final buf = arena<Uint8>(cap);
-    final n = fn(buf, cap);
+    var cap = 65536;
+    var buf = arena<Uint8>(cap);
+    var n = fn(buf, cap);
+    if (n == -3) {
+      cap = 262144;
+      buf = arena<Uint8>(cap);
+      n = fn(buf, cap);
+    }
     if (n <= 0) {
       return (state: 'idle', offer: null, peers: const [], error: '');
     }
@@ -158,6 +163,14 @@ int rustOnlineSetPeers(List<dynamic> peers) {
     }
     return (state: state, offer: offer, peers: rows, error: error);
   });
+}
+
+void rustOnlineRefresh() {
+  if (!Platform.isAndroid) return;
+  try {
+    final fn = _rustLib().lookupFunction<Void Function(), void Function()>('lsu_online_refresh');
+    fn();
+  } catch (_) {}
 }
 
 void rustOnlineStop() {

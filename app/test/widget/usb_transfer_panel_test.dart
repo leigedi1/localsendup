@@ -60,6 +60,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(t.up.nativeConnect), findsOneWidget);
       expect(find.text(phone.name), findsOneWidget);
+      context.ref.notifier(aoaProvider).setState((_) => (status: -4, peer: null, candidate: 321));
+      await tester.pump();
+      expect(find.text(t.up.nativeWaiting), findsWidgets);
+      expect(find.text(t.up.nativeConnect), findsNothing);
       context.ref.notifier(aoaProvider).setState((_) => (status: -5, peer: null, candidate: 0));
       await tester.pumpAndSettle();
       expect(find.text(t.up.nativeDriver), findsOneWidget);

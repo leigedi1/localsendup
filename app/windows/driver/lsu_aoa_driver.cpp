@@ -22,7 +22,41 @@ std::wstring GetExeDir() {
   return pos == std::wstring::npos ? std::wstring{} : path.substr(0, pos);
 }
 
+std::string ReadExpectedDriverVersion() {
+  std::wstring exeDir = GetExeDir();
+  if (!exeDir.empty()) {
+    std::wstring infPath = exeDir + L"\\localsendup_aoa.inf";
+    HANDLE f = ::CreateFileW(infPath.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (f != INVALID_HANDLE_VALUE) {
+      DWORD size = ::GetFileSize(f, nullptr);
+      if (size > 0 && size < 65536) {
+        std::string text(size, '\0');
+        DWORD read = 0;
+        if (::ReadFile(f, text.data(), size, &read, nullptr) && read == size) {
+          auto pos = text.find("DriverVer");
+          if (pos != std::string::npos) {
+            auto comma = text.find(',', pos);
+            auto eol = text.find_first_of("\r\n", pos);
+            if (comma != std::string::npos && (eol == std::string::npos || comma < eol)) {
+              std::string ver = text.substr(comma + 1, eol == std::string::npos ? std::string::npos : eol - comma - 1);
+              while (!ver.empty() && (ver.front() == ' ' || ver.front() == '\t')) ver.erase(ver.begin());
+              while (!ver.empty() && (ver.back() == ' ' || ver.back() == '\t')) ver.pop_back();
+              if (!ver.empty()) {
+                ::CloseHandle(f);
+                return ver;
+              }
+            }
+          }
+        }
+      }
+      ::CloseHandle(f);
+    }
+  }
+  return "1.0.1.10001";
+}
+
 bool IsDriverInstalled() {
+  const std::string expectedVer = ReadExpectedDriverVersion();
   wchar_t winDir[MAX_PATH] = {};
   if (!::GetWindowsDirectoryW(winDir, MAX_PATH)) return false;
   std::wstring pattern = std::wstring(winDir) + L"\\INF\\oem*.inf";
@@ -39,8 +73,11 @@ bool IsDriverInstalled() {
       std::string text(size, '\0');
       DWORD read = 0;
       if (::ReadFile(f, text.data(), size, &read, nullptr) && read == size) {
-        if (text.find("localsendup_aoa.cat") != std::string::npos ||
-            text.find("localsendup USB Accessory (WinUSB)") != std::string::npos) {
+        bool matchesName = text.find("localsendup_aoa.cat") != std::string::npos ||
+                           text.find("localsendup USB Accessory (WinUSB)") != std::string::npos;
+        bool matchesVer = text.find(expectedVer) != std::string::npos;
+        bool matchesHw = text.find("WINUSB.NT.HW") != std::string::npos;
+        if (matchesName && matchesVer && matchesHw) {
           found = true;
         }
       }

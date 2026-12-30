@@ -307,14 +307,18 @@ class _InstallDriverButtonState extends State<_InstallDriverButton> {
       final res = await Process.run('powershell.exe', [
         '-NoProfile',
         '-Command',
-        "\$p = Start-Process -FilePath '$escaped' -ArgumentList '--install' -Verb RunAs -Wait -PassThru; exit \$p.ExitCode",
+        "try { \$p = Start-Process -FilePath '$escaped' -ArgumentList '--install' -Verb RunAs -Wait -PassThru; exit \$p.ExitCode } catch { exit 1223 }",
       ]);
       if (!mounted) return;
       if (res.exitCode == 0) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('USB 直传驱动安装成功，正在重新连接...')));
         await context.ref.read(aoaMonitorProvider).refresh(approve: false);
+      } else if (res.exitCode == 1223) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已取消管理员授权，驱动未安装')));
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('驱动安装未完成（错误码 ${res.exitCode}），请在授权弹窗点击“是”后重试')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('驱动安装失败（错误码 ${res.exitCode}），详情见 C:\\ProgramData\\localsendup_aoa_driver.log')));
       }
     } catch (_) {
       if (mounted) {

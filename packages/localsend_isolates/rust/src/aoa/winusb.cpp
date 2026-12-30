@@ -95,7 +95,7 @@ std::unique_ptr<Device> open_candidate(Candidate& c) {
         }
       }
       if (!d->in || !d->out) continue;
-      ULONG read_timeout = 8000, write_timeout = 12000;
+      ULONG read_timeout = 8000, write_timeout = 30000;
       UCHAR enable = TRUE, disable = FALSE;
       WinUsb_SetPipePolicy(d->usb, d->in, AUTO_CLEAR_STALL, sizeof(UCHAR), &enable);
       WinUsb_SetPipePolicy(d->usb, d->in, ALLOW_PARTIAL_READS, sizeof(UCHAR), &enable);

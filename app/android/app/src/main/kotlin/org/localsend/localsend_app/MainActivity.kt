@@ -109,7 +109,11 @@ class MainActivity : FlutterActivity() {
             return -8
         }
         lastRequestedAccessory = null
-        return usb.openAccessory(device)?.use { it.detachFd() } ?: -2
+        return try {
+            usb.openAccessory(device)?.use { it.detachFd() } ?: -2
+        } catch (_: SecurityException) {
+            -8
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

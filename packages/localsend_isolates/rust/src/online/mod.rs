@@ -421,7 +421,7 @@ impl ClientCertVerifier for AnyClientVerifier {
 
 fn direct_transport() -> Arc<TransportConfig> {
     let mut t = TransportConfig::default();
-    t.max_concurrent_bidi_streams(8u32.into());
+    t.max_concurrent_bidi_streams(16u32.into());
     t.max_concurrent_uni_streams(0u32.into());
     t.max_idle_timeout(Some(Duration::from_secs(10).try_into().unwrap()));
     t.keep_alive_interval(Some(Duration::from_secs(3)));
@@ -657,7 +657,7 @@ async fn forward(conn: Connection, listener: TcpListener, local_port: u16) -> Re
     let mut incoming = JoinSet::<Result<()>>::new();
     loop {
         tokio::select! {
-            item = listener.accept(), if outgoing.len() < 8 => {
+            item = listener.accept(), if outgoing.len() < 16 => {
                 let (tcp, _) = item?;
                 let _ = tcp.set_nodelay(true);
                 let c = conn.clone();
@@ -665,7 +665,7 @@ async fn forward(conn: Connection, listener: TcpListener, local_port: u16) -> Re
                     splice(tcp, timeout(Duration::from_secs(8), c.open_bi()).await??).await
                 });
             }
-            item = conn.accept_bi(), if incoming.len() < 8 => {
+            item = conn.accept_bi(), if incoming.len() < 16 => {
                 let streams = item?;
                 incoming.spawn(async move {
                     let target = SocketAddr::from(([127, 0, 0, 1], local_port));
@@ -857,6 +857,10 @@ async fn run_service(my_id: u64, cfg: StartConfig, stop: CancellationToken) {
                 }
             }
 
+            if FORCE_REFRESH.swap(false, Ordering::AcqRel) {
+                refresh_nat = true;
+                break;
+            }
             if !links.is_empty() {
                 idle_since = Instant::now();
             } else if idle_since.elapsed() > Duration::from_secs(55) {
@@ -1034,6 +1038,13 @@ pub extern "C" fn lsu_online_snapshot(out_buf: *mut u8, capacity: usize) -> i32 
         std::ptr::copy_nonoverlapping(bytes.as_ptr(), out_buf, bytes.len());
     }
     bytes.len() as i32
+}
+
+static FORCE_REFRESH: AtomicBool = AtomicBool::new(false);
+
+#[unsafe(no_mangle)]
+pub extern "C" fn lsu_online_refresh() {
+    FORCE_REFRESH.store(true, Ordering::Release);
 }
 
 #[unsafe(no_mangle)]

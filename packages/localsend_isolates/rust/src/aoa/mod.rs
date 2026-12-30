@@ -112,7 +112,7 @@ const CLOSE: u8 = 3;
 const PING: u8 = 4;
 const MAX_DATA: usize = 16384 - 10;
 const HEADER: usize = 9;
-const MAX_CHANNELS: usize = 16;
+const MAX_CHANNELS: usize = 32;
 fn frame(op: u8, id: u32, data: &[u8]) -> Bytes {
     let mut b = Vec::with_capacity(HEADER + data.len() + 1);
     b.extend_from_slice(&[b'L', 1, op]);
@@ -207,10 +207,9 @@ async fn run(
     loop {
         tokio::select! {
             _=tick.tick()=>{
-                if last.elapsed()>Duration::from_secs(20)||(ready&&wire.send(frame(PING,0,&[])).await.is_err()){return;}
+                if last.elapsed()>Duration::from_secs(35)||(ready&&wire.send(frame(PING,0,&[])).await.is_err()){return;}
             }
-            Ok((socket,_))=listener.accept(), if ready=>{
-                if streams.len()>=MAX_CHANNELS{continue;}
+            Ok((socket,_))=listener.accept(), if ready && streams.len() < MAX_CHANNELS=>{
                 let _=socket.set_nodelay(true);
                 let id=next;
                 let Some(n)=next.checked_add(2) else{return;};
@@ -246,7 +245,10 @@ async fn run(
                         }
                         DATA=>{
                             if let Some(tx)=streams.get(&id){
-                                if tokio::time::timeout(Duration::from_secs(15),tx.send(data)).await.is_err(){return;}
+                                if tokio::time::timeout(Duration::from_secs(45),tx.send(data)).await.is_err(){
+                                    streams.remove(&id);
+                                    let _ = wire.send(frame(CLOSE,id,&[])).await;
+                                }
                             }
                         }
                         CLOSE=>{streams.remove(&id);}
