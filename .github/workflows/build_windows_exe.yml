@@ -109,7 +109,7 @@ jobs:
           & $signtool.FullName verify /pa /v "test\localsendup-${{ needs.build.outputs.version }}-windows-x64-setup.exe"
 
       - name: Upload signed installer
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: windows-exe-x86-64-result
           path: test\localsendup-${{ needs.build.outputs.version }}-windows-x64-setup.exe

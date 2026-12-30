@@ -54,7 +54,7 @@ jobs:
         run: iscc support\scripts\localsendup_beta.iss
 
       - name: Upload installer
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: windows-exe-x86-64-unsigned
           path: test\localsendup-${{ needs.build.outputs.version }}-windows-x64-setup.exe
