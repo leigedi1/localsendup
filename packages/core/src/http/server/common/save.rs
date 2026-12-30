@@ -1,7 +1,7 @@
 use crate::crypto;
 use bytes::Bytes;
 use http_body_util::BodyExt;
-use hyper::body::Incoming;
+use hyper::body::Body;
 use hyper::Request;
 use std::future::Future;
 use std::path::PathBuf;
@@ -103,13 +103,16 @@ pub(crate) enum SaveResult {
 }
 
 /// Forwards the body of `req` to `target`.
-pub(crate) async fn save_req_to_target(
-    req: Request<Incoming>,
+pub(crate) async fn save_req_to_target<B: Body<Data = Bytes> + Unpin>(
+    req: Request<B>,
     target: FileUploadTarget,
     file_size: u64,
     expected_sha256: Option<&str>,
     timestamps: FileTimestamps,
-) -> SaveResult {
+) -> SaveResult
+where
+    B::Error: std::fmt::Display,
+{
     use sha2::{Digest, Sha256};
 
     // Resolve the target into a chunk sender and a result receiver.

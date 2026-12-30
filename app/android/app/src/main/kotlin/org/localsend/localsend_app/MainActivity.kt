@@ -1,6 +1,8 @@
 package org.localsend.localsend_app
 
 import android.annotation.SuppressLint
+import android.app.PendingIntent
+import android.hardware.usb.UsbManager
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.Context
@@ -76,13 +78,52 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // Verify the currently attached accessory through UsbManager. Never trust
+    // an intent sent to the exported activity to carry a valid descriptor.
+    private fun openAccessory(ask: Boolean): Int {
+        val usb = getSystemService(Context.USB_SERVICE) as? UsbManager ?: return -1
+        val device = usb.accessoryList?.firstOrNull {
+            it.manufacturer == "localsendup" && it.model == "localsendup USB" && it.version == "1.0"
+        } ?: return -1
+        if (!usb.hasPermission(device)) {
+            if (ask) {
+                val intent = Intent("$packageName.USB_ACCESS").setPackage(packageName)
+                val permission = PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+                usb.requestPermission(device, permission)
+            }
+            return -8
+        }
+        return usb.openAccessory(device)?.use { it.detachFd() } ?: -2
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        // SAF destinations are not seekable. Keep resume data in the private,
+        // evictable app cache, separate from user-visible downloads.
+        runCatching { android.system.Os.setenv("LSU_PRIVATE_CACHE", cacheDir.absolutePath, true) }
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "openAccessory" -> {
+                    result.success(runCatching { openAccessory(call.argument<Boolean>("ask") == true) }.getOrDefault(-2))
+                }
+                "openTransferSettings" -> {
+                    val usb = call.argument<Boolean>("usb") == true
+                    val choices = if (usb) {
+                        listOf(
+                            Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"),
+                            Intent(Settings.ACTION_WIRELESS_SETTINGS)
+                        )
+                    } else {
+                        listOf(Intent(Settings.ACTION_WIFI_SETTINGS))
+                    }
+                    // Only open system settings. The user controls tethering.
+                    result.success((choices + Intent(Settings.ACTION_SETTINGS)).any { intent ->
+                        runCatching { startActivity(intent) }.isSuccess
+                    })
+                }
                 "pickDirectory" -> {
                     pendingResult = result
                     openDirectoryPicker(onlyPath = false)

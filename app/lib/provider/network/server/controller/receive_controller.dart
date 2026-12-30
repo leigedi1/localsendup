@@ -15,6 +15,7 @@ import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
+import 'package:localsend_app/provider/network/aoa_provider.dart';
 import 'package:localsend_app/provider/network/online_session.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -93,6 +94,12 @@ class ReceiveController {
     // The forwarder connects from loopback. The announced port belongs to
     // the remote PC, so the reverse request must use its local proxy instead.
     _senderRoute = Platform.isWindows && event.ip == '127.0.0.1' ? server.ref.read(onlineSessionProvider).bindPeer(senderFingerprint ?? '') : null;
+    if (event.ip == '127.0.0.2') {
+      _senderRoute = () {
+        final peer = server.ref.read(aoaProvider).peer;
+        return peer?.fingerprint == senderFingerprint ? peer : null;
+      };
+    }
     final senderFavorite = senderFingerprint == null
         ? null
         : server.ref.read(favoritesProvider).firstWhereOrNull((e) => e.fingerprint == senderFingerprint);
@@ -488,7 +495,13 @@ class ReceiveController {
       return;
     }
 
-    if (selectedSession.target.ip != event.ip) {
+    final usb = server.ref.read(aoaProvider).peer;
+    final reverseUsb =
+        event.ip == '127.0.0.2' &&
+        selectedSession.target.ip == '127.0.0.1' &&
+        usb?.port == selectedSession.target.port &&
+        usb?.fingerprint == selectedSession.target.fingerprint;
+    if (selectedSession.target.ip != event.ip && !reverseUsb) {
       return;
     }
 
@@ -667,7 +680,7 @@ class ReceiveController {
     closeSession();
     try {
       var target = route == null ? session.sender : route();
-      if (route != null && target == null) {
+      if (route != null && target == null && session.sender.ip == '127.0.0.1') {
         // A fast accept/cancel can precede our first direct-peer heartbeat.
         await server.ref.read(onlineSessionProvider).refresh();
         target = route();

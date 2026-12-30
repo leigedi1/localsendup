@@ -166,6 +166,81 @@ class Translations$up$en {
   /// en: 'Waiting for the phone. Unlock it and check USB access. If it still does not respond, reconnect and select File transfer.'
   String get mtpWaiting => 'Waiting for the phone. Unlock it and check USB access. If it still does not respond, reconnect and select File transfer.';
 
+  /// en: 'Parallel chunks'
+  String get chunked => 'Parallel chunks';
+
+  /// en: 'Native USB'
+  String get nativeUsb => 'Native USB';
+
+  /// en: 'Connected · Encrypted'
+  String get nativeReady => 'Connected · Encrypted';
+
+  /// en: 'Choose Native USB on the PC and approve accessory access on Android. No tethering needed.'
+  String get nativeHint => 'Choose Native USB on the PC and approve accessory access on Android. No tethering needed.';
+
+  /// en: 'Connect'
+  String get nativeConnect => 'Connect';
+
+  /// en: 'This temporarily disconnects MTP and debugging. Finish other transfers first. Approve USB access on Android. A local device ID digest enables automatic reconnection after success.'
+  String get nativeSwitch =>
+      'This temporarily disconnects MTP and debugging. Finish other transfers first. Approve USB access on Android. A local device ID digest enables automatic reconnection after success.';
+
+  /// en: 'USB interface busy. Close the program using it and retry.'
+  String get nativeBusy => 'USB interface busy. Close the program using it and retry.';
+
+  /// en: 'Could not connect. Check both apps or reconnect the cable to use MTP.'
+  String get nativeUnsupported => 'Could not connect. Check both apps or reconnect the cable to use MTP.';
+
+  /// en: 'WinUSB accessory driver unavailable. Reconnect for MTP or use Wi-Fi.'
+  String get nativeDriver => 'WinUSB accessory driver unavailable. Reconnect for MTP or use Wi-Fi.';
+
+  /// en: 'Connect only one Android device for transfer.'
+  String get nativeOne => 'Connect only one Android device for transfer.';
+
+  /// en: 'Enable HTTPS and the receive service on both devices.'
+  String get nativeHttps => 'Enable HTTPS and the receive service on both devices.';
+
+  /// en: 'Allow USB accessory'
+  String get nativeAllow => 'Allow USB accessory';
+
+  /// en: 'Turn off auto-connect'
+  String get nativeForget => 'Turn off auto-connect';
+
+  /// en: 'Waiting for Android…'
+  String get nativeWaiting => 'Waiting for Android…';
+
+  /// en: 'Requires a compatible WinUSB interface. MTP and Wi-Fi are also available.'
+  String get nativeFallback => 'Requires a compatible WinUSB interface. MTP and Wi-Fi are also available.';
+
+  /// en: 'Auto-connect disabled'
+  String get nativeSaved => 'Auto-connect disabled';
+
+  /// en: 'High-speed transfer'
+  String get fastTitle => 'High-speed transfer';
+
+  /// en: 'USB · Wi-Fi · Automatic route selection'
+  String get fastDetail => 'USB · Wi-Fi · Automatic route selection';
+
+  /// en: 'Measuring direct connections…'
+  String get measuring => 'Measuring direct connections…';
+
+  /// en: 'Wi-Fi / LAN'
+  String get wifiLan => 'Wi-Fi / LAN';
+
+  /// en: 'USB tethering'
+  String get usbNetwork => 'USB tethering';
+
+  /// en: 'Open the latest localsendup with HTTPS enabled on both devices. Select files and a nearby device to test available routes. Large files use parallel chunks. After an interruption, resend the same file to reuse verified chunks once accepted.'
+  String get fastHelp =>
+      'Open the latest localsendup with HTTPS enabled on both devices. Select files and a nearby device to test available routes. Large files use parallel chunks. After an interruption, resend the same file to reuse verified chunks once accepted.';
+
+  /// en: 'Connect the cable and enable USB tethering. Mobile data may be shared. For MTP without the Android app, select File transfer on the phone instead.'
+  String get usbSetup =>
+      'Connect the cable and enable USB tethering. Mobile data may be shared. For MTP without the Android app, select File transfer on the phone instead.';
+
+  /// en: 'Use the same local network, or connect the PC to the phone hotspot.'
+  String get wifiSetup => 'Use the same local network, or connect the PC to the phone hotspot.';
+
   /// en: 'Choose files from PC'
   String get mtpPick => 'Choose files from PC';
 
@@ -178,9 +253,9 @@ class Translations$up$en {
   /// en: 'LAN and USB'
   String get privacyLocal => 'LAN and USB';
 
-  /// en: 'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account. The last successful transfer location is saved locally for each device.'
+  /// en: 'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account. The last successful transfer location is saved locally for each device. Speed checks use synthetic data. Interrupted transfers can leave temporary chunks on the receiver until cleanup. After native USB pairing, the PC stores a local device ID digest for reconnection.'
   String get privacyDetails =>
-      'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account. The last successful transfer location is saved locally for each device.';
+      'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account. The last successful transfer location is saved locally for each device. Speed checks use synthetic data. Interrupted transfers can leave temporary chunks on the receiver until cleanup. After native USB pairing, the PC stores a local device ID digest for reconnection.';
 
   /// en: 'Airhandup handles sign-up, authentication and pairing for optional online transfers. localsendup does not store passwords or session tokens. Airhandup temporarily processes device names, addresses, certificate fingerprints and presence to connect devices on your account. Its relay observes the public address. Files are not relayed when direct connection fails. A local account digest lets the app resume online transfers only for the same account.'
   String get privacyAccount =>
@@ -423,9 +498,9 @@ class Translations$usb$en {
   /// en: 'USB connection changed. Reconnect and try again.'
   String get disconnected => 'USB connection changed. Reconnect and try again.';
 
-  /// en: 'Android · Unlock your phone and select File transfer (MTP). USB tethering also works. Windows · Use a USB4 or Thunderbolt network or a USB network bridge. iPhone · Install Apple Devices, trust this PC and enable Personal Hotspot.'
+  /// en: 'Native USB · Use both apps with HTTPS. Approve the first connection. Compatible devices can reconnect automatically without tethering. Use MTP or Wi-Fi if WinUSB is unavailable. Windows · Use a USB4 or Thunderbolt network or a USB network bridge. iPhone · Install Apple Devices, trust this PC and enable Personal Hotspot.'
   String get guide =>
-      'Android · Unlock your phone and select File transfer (MTP). USB tethering also works.\n\nWindows · Use a USB4 or Thunderbolt network or a USB network bridge.\n\niPhone · Install Apple Devices, trust this PC and enable Personal Hotspot.';
+      'Native USB · Use both apps with HTTPS. Approve the first connection. Compatible devices can reconnect automatically without tethering. Use MTP or Wi-Fi if WinUSB is unavailable.\n\nWindows · Use a USB4 or Thunderbolt network or a USB network bridge.\n\niPhone · Install Apple Devices, trust this PC and enable Personal Hotspot.';
 }
 
 // Path: general

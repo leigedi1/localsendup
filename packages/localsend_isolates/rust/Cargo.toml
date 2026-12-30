@@ -22,3 +22,8 @@ uuid = { version = "1.24.0", features = ["v4"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 tracing-android = "0.2"
+
+libc = "0.2"
+
+[target.'cfg(windows)'.build-dependencies]
+cc = "1"

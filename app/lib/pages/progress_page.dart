@@ -203,6 +203,8 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
     // over the whole files map on every state change.
     final receiveSession = ref.watch(serverProvider)?.session;
     final sendSession = ref.watch(sendProvider)[widget.sessionId];
+    final route = sendSession == null ? null : ref.notifier(sendProvider).sample(widget.sessionId);
+    final chunked = sendSession?.files.values.any((f) => f.token?.startsWith('lsu1.') == true) ?? false;
 
     final SessionState? commonSessionState = receiveSession ?? sendSession;
 
@@ -288,6 +290,16 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(title, style: Theme.of(context).textTheme.titleLarge),
+                        if (route != null || chunked)
+                          Text(
+                            [
+                              if (route != null) '${route.usb ? 'USB' : t.up.wifiLan} · ${route.mbps.toStringAsFixed(1)} Mb/s',
+                              if (chunked) t.up.chunked,
+                            ].join('  ·  '),
+                            style: Theme.of(context).textTheme.bodySmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         if (checkPlatformWithFileSystem() && receiveSession != null)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),

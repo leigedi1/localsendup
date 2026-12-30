@@ -10,6 +10,7 @@ import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
+import 'package:localsend_app/provider/network/aoa_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/online_session.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
@@ -59,18 +60,17 @@ final sendTabVmProvider = ViewProvider((ref) {
   final selectedFiles = ref.watch(selectedSendingFilesProvider);
   final localIps = ref.watch(localIpProvider).localIps;
   final links = ref.watch(usbProvider);
-  final wiredPeers = <String>{};
-  final nearbyDevices = ref
-      .watch(nearbyDevicesProvider)
-      .allDevices
-      .values
-      .map((device) {
-        final match = wiredTarget(device, links);
-        if (match == null) return device;
-        wiredPeers.add(device.fingerprint);
-        return match.$1;
-      })
-      .toList(growable: false);
+  final nearbyDevices = ref.watch(nearbyDevicesProvider).allDevices.values.toList(growable: false);
+  final native = ref.watch(aoaProvider).peer;
+  final visible = [
+    if (native != null && !nearbyDevices.any((d) => d.fingerprint == native.fingerprint)) native,
+    ...nearbyDevices,
+  ];
+  final wiredPeers = {
+    if (native != null) native.fingerprint,
+    for (final device in nearbyDevices)
+      if (wiredTarget(device, links) != null) device.fingerprint,
+  };
   final favoriteDevices = ref.watch(favoritesProvider);
 
   Future<List<CrossFile>> filesForSend(BuildContext context) async {
@@ -119,7 +119,7 @@ final sendTabVmProvider = ViewProvider((ref) {
     sendMode: sendMode,
     selectedFiles: selectedFiles,
     localIps: localIps,
-    nearbyDevices: nearbyDevices,
+    nearbyDevices: visible,
     wiredPeers: wiredPeers,
     favoriteDevices: favoriteDevices,
     onTapAddress: (context, {usbLink}) async {
@@ -191,7 +191,7 @@ final sendTabVmProvider = ViewProvider((ref) {
           );
     },
     onTapDeviceMultiSend: (context, device) async {
-      final session = ref.read(sendProvider).values.firstWhereOrNull((s) => s.target.ip == device.ip);
+      final session = ref.read(sendProvider).values.firstWhereOrNull((s) => s.target.fingerprint == device.fingerprint);
       if (session != null) {
         if (session.status == SessionStatus.waiting) {
           ref.notifier(sendProvider).setBackground(session.sessionId, false);

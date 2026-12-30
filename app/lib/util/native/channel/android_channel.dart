@@ -7,6 +7,18 @@ part 'android_channel.mapper.dart';
 const _methodChannel = MethodChannel('org.localsend.localsend_app/localsend');
 final _logger = Logger('AndroidSaf');
 
+Future<int> openUsbAccessory({required bool ask}) async => await _methodChannel.invokeMethod<int>('openAccessory', {'ask': ask}) ?? -1;
+
+Future<bool> openTransferSettings({required bool usb}) async {
+  try {
+    return await _methodChannel.invokeMethod<bool>('openTransferSettings', {'usb': usb}) ?? false;
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
+}
+
 /// From Android 10 and above, we need to use the Storage Access Framework (SAF) to access files due to the scoped storage.
 /// SAF itself is available from Android 4.4 (API level 19).
 /// We implemented our own algorithm to build encode and decode content URIs.

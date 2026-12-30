@@ -22,6 +22,8 @@ import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:localsend_isolates/util/future_queue.dart';
 
+import '../../rust_test_library.dart';
+
 const _port = 40901;
 
 class _ReceiveSession {
@@ -34,7 +36,7 @@ class _ReceiveSession {
 
 void main() {
   test('new session works after receiver-side cancel during transfer', () async {
-    final dylib = File('${Directory.current.path}/../../target/debug/librust_lib_localsend_app.dylib');
+    final dylib = rustTestLibrary();
     if (!dylib.existsSync()) {
       markTestSkipped('Rust dylib not built (cargo build -p rust_lib_localsend_app)');
       return;

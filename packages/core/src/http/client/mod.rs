@@ -1,3 +1,4 @@
+mod parallel;
 mod scoped_host;
 mod server_cert_verifier;
 mod url;
@@ -153,6 +154,44 @@ impl LsHttpClient {
         progress: impl Fn(u64) + Send + 'static,
         cancel: tokio_util::sync::CancellationToken,
     ) -> Result<(), ClientError> {
+        if let LsHttpClient::V2(client) = self {
+            if client.pinned
+                && protocol == model::discovery::ProtocolType::Https
+                && public_key.is_none()
+            {
+                if let Some(size) = parallel::negotiated_size(token) {
+                    let url = url::TargetUrl {
+                        version: url::ApiVersion::V2,
+                        protocol: "https",
+                        host: ip.to_owned(),
+                        port,
+                        path: "/upload",
+                        params: &[
+                            ("sessionId", session_id),
+                            ("fileId", file_id),
+                            ("token", token),
+                        ],
+                    }
+                    .to_string();
+                    // Construct the stream before selecting so cancellation also
+                    // consumes an owned Android file descriptor.
+                    let stream = content.into_stream();
+                    return tokio::select! {
+                        biased;
+                        _ = cancel.cancelled() => Err(ClientError::Cancelled),
+                        result = parallel::send(&client.client, url.clone(), stream, size, progress) => {
+                            if result.is_err() {
+                                // Release the individual writer on a local read error. Other files
+                                // in this session may still be in flight.
+                                let _ = client.client.post(url).header("x-lsu-part", "abort")
+                                    .timeout(std::time::Duration::from_secs(2)).send().await;
+                            }
+                            result
+                        },
+                    };
+                }
+            }
+        }
         let body = upload_body(content, progress);
         match self {
             LsHttpClient::V2(client) => {

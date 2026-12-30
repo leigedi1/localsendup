@@ -38,6 +38,8 @@ fn generate_identity() -> Identity {
     }
 }
 
+type ReceivedFiles = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
+
 struct TestServer {
     port: u16,
     /// Requests that reached the application layer.
@@ -47,7 +49,7 @@ struct TestServer {
     /// The claimed fingerprint of every `Register` event.
     registers: Arc<Mutex<Vec<String>>>,
     /// Uploaded file contents, mapped by file ID.
-    received: Arc<Mutex<Vec<(String, Vec<u8>)>>>,
+    received: ReceivedFiles,
     _stop_tx: oneshot::Sender<()>,
 }
 
@@ -63,7 +65,7 @@ async fn start_tls_server_with_web(identity: &Identity, web: WebConfig) -> TestS
     let prepare_uploads: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let sender_fingerprints: Arc<Mutex<Vec<Option<String>>>> = Arc::new(Mutex::new(Vec::new()));
     let registers: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
-    let received: Arc<Mutex<Vec<(String, Vec<u8>)>>> = Arc::new(Mutex::new(Vec::new()));
+    let received: ReceivedFiles = Arc::new(Mutex::new(Vec::new()));
 
     let (event_tx, mut event_rx) = mpsc::channel::<ServerEventV2>(16);
 
@@ -505,7 +507,10 @@ async fn test_client_without_cert_cannot_claim_fingerprint() {
     })
     .await
     .expect("the authenticated register should arrive");
-    assert_eq!(*server.registers.lock().await, vec![peer.fingerprint.clone()]);
+    assert_eq!(
+        *server.registers.lock().await,
+        vec![peer.fingerprint.clone()]
+    );
 
     // A prepare-upload still reaches the application (browsers upload this
     // way), but as an anonymous sender, not as the claimed favorite.
@@ -566,4 +571,352 @@ async fn test_prepare_upload_rejected_when_claim_disagrees_with_cert() {
         )
         .await
         .expect("a lowercase claim of the own fingerprint should be accepted");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn parallel_upload_reassembles_exact_contents_over_pinned_tls() {
+    use localsend::http::client::LsHttpClient;
+    use localsend::model::transfer::FileContent;
+    let recipient = generate_identity();
+    let sender = generate_identity();
+    let server = start_tls_server(&recipient).await;
+    let http = client(&sender, Some(&recipient.fingerprint));
+    let data: Vec<u8> = (0..(5 * 1024 * 1024 + 13))
+        .map(|i| ((i * 13) ^ (i >> 18)) as u8)
+        .collect();
+    let file = file_dto("big", data.len() as u64);
+    let response = http
+        .prepare_upload(
+            ProtocolType::Https,
+            "127.0.0.1",
+            server.port,
+            None,
+            prepare_upload_request(&sender, &[file]),
+            None,
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap()
+        .response
+        .unwrap();
+    let token = &response.files["big"];
+    assert!(token.starts_with("lsu1."));
+    let (tx, rx) = mpsc::channel(64);
+    for chunk in data.chunks(175000) {
+        tx.send(Bytes::copy_from_slice(chunk)).await.unwrap();
+    }
+    drop(tx);
+    let sent = Arc::new(AtomicU64::new(0));
+    let progress = sent.clone();
+    tokio::time::timeout(
+        std::time::Duration::from_secs(15),
+        LsHttpClient::V2(http).upload(
+            ProtocolType::Https,
+            "127.0.0.1",
+            server.port,
+            None,
+            &response.session_id,
+            "big",
+            token,
+            FileContent::Stream(rx),
+            move |n| {
+                assert!(progress.swap(n, Ordering::SeqCst) < n);
+            },
+            CancellationToken::new(),
+        ),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert_eq!(sent.load(Ordering::SeqCst), data.len() as u64);
+    assert_eq!(
+        *server.received.lock().await,
+        vec![("big".to_string(), data)]
+    );
+}
+
+// Loopback-only helper. The test server uses an ephemeral self-signed certificate.
+fn raw_peer(identity: &Identity) -> localsend::reqwest::Client {
+    let pem = format!("{}\n{}", identity.cert, identity.private_key);
+    localsend::reqwest::Client::builder()
+        .use_rustls_tls()
+        .no_proxy()
+        .identity(localsend::reqwest::Identity::from_pem(pem.as_bytes()).unwrap())
+        .danger_accept_invalid_certs(true)
+        .timeout(std::time::Duration::from_secs(6))
+        .build()
+        .unwrap()
+}
+
+#[tokio::test]
+async fn parallel_probe_and_chunk_authorization() {
+    let recipient = generate_identity();
+    let sender = generate_identity();
+    let server = start_tls_server(&recipient).await;
+    let http = client(&sender, Some(&recipient.fingerprint));
+    let raw = raw_peer(&sender);
+    let base = format!("https://127.0.0.1:{}/api/localsend/v2", server.port);
+    for (size, status) in [(0, 204), (524288, 204), (1, 400)] {
+        let res = raw
+            .post(format!("{base}/measure"))
+            .header("Content-Length", size.to_string())
+            .body(vec![0u8; size])
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status().as_u16(), status);
+    }
+    assert!(server.received.lock().await.is_empty());
+    let file = file_dto("scope", 4 * 1024 * 1024);
+    let result = http
+        .prepare_upload(
+            ProtocolType::Https,
+            "127.0.0.1",
+            server.port,
+            None,
+            prepare_upload_request(&sender, &[file]),
+            None,
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap()
+        .response
+        .unwrap();
+    let url = format!(
+        "{base}/upload?sessionId={}&fileId=scope&token={}",
+        result.session_id, result.files["scope"]
+    );
+    let other = raw_peer(&generate_identity());
+    assert_eq!(
+        other
+            .post(&url)
+            .header("x-lsu-part", "start")
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16(),
+        403
+    );
+    assert_eq!(
+        raw.post(&url)
+            .header("x-lsu-part", "start")
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16(),
+        204
+    );
+    for (part, expected) in [("0", 422), ("4", 400), ("18446744073709551615", 400)] {
+        let res = raw
+            .post(&url)
+            .header("x-lsu-part", part)
+            .header("x-lsu-sha256", "0".repeat(64))
+            .body(vec![77u8; if expected == 422 { 1024 * 1024 } else { 1 }])
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status().as_u16(), expected);
+    }
+    http.cancel(
+        ProtocolType::Https,
+        "127.0.0.1",
+        server.port,
+        &result.session_id,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        raw.post(&url)
+            .header("x-lsu-part", "start")
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16(),
+        403
+    );
+}
+
+#[cfg(windows)]
+#[tokio::test]
+async fn parallel_resume_rechecks_each_digest_after_disconnect() {
+    use localsend::crypto::hash::sha256_hex;
+    let recipient = generate_identity();
+    let sender = generate_identity();
+    let http = client(&sender, Some(&recipient.fingerprint));
+    let raw = raw_peer(&sender);
+    const LEN: usize = 1024 * 1024;
+    let file = file_dto("resume", 4 * LEN as u64);
+    let block = vec![57u8; LEN];
+    let hash = sha256_hex(&block);
+    let next = vec![58u8; LEN];
+    let changed = sha256_hex(&next);
+    for attempt in 0..2 {
+        let server = start_tls_server(&recipient).await;
+        let r = http
+            .prepare_upload(
+                ProtocolType::Https,
+                "127.0.0.1",
+                server.port,
+                None,
+                prepare_upload_request(&sender, std::slice::from_ref(&file)),
+                None,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap()
+            .response
+            .unwrap();
+        let url = format!(
+            "https://127.0.0.1:{}/api/localsend/v2/upload?sessionId={}&fileId=resume&token={}",
+            server.port, r.session_id, r.files["resume"]
+        );
+        let start = raw
+            .post(&url)
+            .header("x-lsu-part", "start")
+            .send()
+            .await
+            .unwrap();
+        let part = |i: usize, d: &str| {
+            raw.post(&url)
+                .header("x-lsu-part", i.to_string())
+                .header("x-lsu-sha256", d)
+        };
+        if attempt == 0 {
+            assert_eq!(start.status().as_u16(), 204);
+            for index in 0..2 {
+                assert_eq!(
+                    part(index, &hash)
+                        .body(block.clone())
+                        .send()
+                        .await
+                        .unwrap()
+                        .status()
+                        .as_u16(),
+                    200
+                );
+            }
+            http.cancel(ProtocolType::Https, "127.0.0.1", server.port, &r.session_id)
+                .await
+                .unwrap();
+            tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        } else {
+            assert_eq!(start.status().as_u16(), 200);
+            assert_eq!(start.headers()["x-lsu-cached-bytes"], "2097152");
+            assert_eq!(
+                part(0, &hash)
+                    .header("Content-Length", "0")
+                    .send()
+                    .await
+                    .unwrap()
+                    .status()
+                    .as_u16(),
+                200
+            );
+            assert_eq!(
+                part(1, &changed)
+                    .header("Content-Length", "0")
+                    .send()
+                    .await
+                    .unwrap()
+                    .status()
+                    .as_u16(),
+                204
+            );
+            for index in 1..4 {
+                assert_eq!(
+                    part(index, &changed)
+                        .body(next.clone())
+                        .send()
+                        .await
+                        .unwrap()
+                        .status()
+                        .as_u16(),
+                    200
+                );
+            }
+            // The last HTTP response can be lost after the file was committed.
+            assert_eq!(
+                part(3, &changed)
+                    .header("Content-Length", "0")
+                    .send()
+                    .await
+                    .unwrap()
+                    .status()
+                    .as_u16(),
+                200
+            );
+            assert_eq!(
+                part(3, &hash)
+                    .header("Content-Length", "0")
+                    .send()
+                    .await
+                    .unwrap()
+                    .status()
+                    .as_u16(),
+                403
+            );
+            let files = server.received.lock().await;
+            assert_eq!(files.len(), 1);
+            assert_eq!(
+                sha256_hex(&files[0].1),
+                sha256_hex(&[block.clone(), next.clone(), next.clone(), next.clone()].concat())
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn parallel_truncated_source_releases_session_without_waiting_for_idle_timeout() {
+    use localsend::http::client::LsHttpClient;
+    use localsend::model::transfer::FileContent;
+    let recipient = generate_identity();
+    let sender = generate_identity();
+    let server = start_tls_server(&recipient).await;
+    let http = client(&sender, Some(&recipient.fingerprint));
+    let prepare = || {
+        http.prepare_upload(
+            ProtocolType::Https,
+            "127.0.0.1",
+            server.port,
+            None,
+            prepare_upload_request(&sender, &[file_dto("short", 4194304)]),
+            None,
+            CancellationToken::new(),
+        )
+    };
+    let session = prepare().await.unwrap().response.unwrap();
+    let (tx, rx) = mpsc::channel(1);
+    tx.send(Bytes::from_static(b"short")).await.unwrap();
+    drop(tx);
+    let uploader = LsHttpClient::V2(client(&sender, Some(&recipient.fingerprint)));
+    let result = uploader
+        .upload(
+            ProtocolType::Https,
+            "127.0.0.1",
+            server.port,
+            None,
+            &session.session_id,
+            "short",
+            &session.files["short"],
+            FileContent::Stream(rx),
+            |_| {},
+            CancellationToken::new(),
+        )
+        .await;
+    assert!(result.is_err());
+    tokio::time::timeout(std::time::Duration::from_secs(3), async {
+        loop {
+            if let Ok(response) = prepare().await {
+                if response.response.is_some() {
+                    break;
+                }
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("failed upload kept the session open");
 }

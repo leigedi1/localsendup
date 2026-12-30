@@ -163,6 +163,54 @@ class _Translations$up$zh_CN extends Translations$up$en {
   @override
   String get mtpWaiting => '正在等待手机响应。请解锁手机并检查 USB 授权。如长时间无响应，请重新连接并选择「文件传输」。';
   @override
+  String get chunked => '并行分块';
+  @override
+  String get nativeUsb => 'USB 原生直传';
+  @override
+  String get nativeReady => '已连接 · 加密直传';
+  @override
+  String get nativeHint => '在电脑的「USB 传输」选择原生直传，按提示允许 USB 配件访问。无需共享网络。';
+  @override
+  String get nativeConnect => '连接';
+  @override
+  String get nativeSwitch => '切换会暂时断开 MTP 和调试连接。请先完成其他传输，再在安卓端允许访问。成功后会记住本机的设备标识摘要，下次插线自动尝试。';
+  @override
+  String get nativeBusy => 'USB 接口正被占用，请关闭占用该接口的程序后重试。';
+  @override
+  String get nativeUnsupported => '未能建立原生通道。请检查两端是否在运行，或重新插线使用 MTP。';
+  @override
+  String get nativeDriver => '未找到可用的 WinUSB 配件驱动。请重新插线使用 MTP 或 Wi-Fi。';
+  @override
+  String get nativeOne => '请只连接一台用于传输的安卓设备。';
+  @override
+  String get nativeHttps => '请先在两端启用 HTTPS 并开启接收服务。';
+  @override
+  String get nativeAllow => '允许 USB 配件访问';
+  @override
+  String get nativeForget => '关闭自动重连';
+  @override
+  String get nativeWaiting => '等待安卓端确认…';
+  @override
+  String get nativeFallback => '需要兼容的 WinUSB 接口。也可使用 MTP 或 Wi-Fi。';
+  @override
+  String get nativeSaved => '已关闭自动重连';
+  @override
+  String get fastTitle => '高速直传';
+  @override
+  String get fastDetail => 'USB · Wi-Fi · 自动测速选路';
+  @override
+  String get measuring => '正在测试直连速度…';
+  @override
+  String get wifiLan => 'Wi-Fi / 局域网';
+  @override
+  String get usbNetwork => 'USB 网络共享';
+  @override
+  String get fastHelp => '两端打开新版 localsendup 并启用 HTTPS。选择文件和附近设备后，程序会测试可用线路，大文件自动分块。中断后重新选择同一文件发送，接收方确认后可复用已校验的分块。';
+  @override
+  String get usbSetup => '用数据线连接电脑并开启 USB 网络共享，部分手机可能共享移动数据。只需免安装传输时，选择「文件传输」并在电脑使用 MTP。';
+  @override
+  String get wifiSetup => '两端连接同一局域网，或让电脑连接手机热点。';
+  @override
   String get mtpPick => '从电脑选择文件';
   @override
   String get remaining => '预计剩余';
@@ -172,7 +220,7 @@ class _Translations$up$zh_CN extends Translations$up$en {
   String get privacyLocal => '局域网与 USB';
   @override
   String get privacyDetails =>
-      '局域网发现会向同一网络广播设备名、型号、地址和设备标识。文件由你选择并直接传给接收方。USB 网络使用相同的传输协议。MTP 通过 Windows 访问你授权的便携设备，按需读取文件列表和选定文件，无需账户。上次成功传输的目录按设备保存在本机。';
+      '局域网发现会向同一网络广播设备名、型号、地址和设备标识。文件由你选择并直接传给接收方。USB 网络使用相同的传输协议。MTP 通过 Windows 访问你授权的便携设备，按需读取文件列表和选定文件，无需账户。上次成功传输的目录按设备保存在本机。高速直传用测试数据测量速度。中断的分块会暂存在接收端本地，成功后清理。 原生 USB 配对成功后，电脑会在本地保存设备标识摘要，供插线时自动重连。';
   @override
   String get privacyAccount =>
       '选择在线传输时，Airhandup 负责注册、认证和设备配对。localsendup 不保存账户密码或登录令牌。Airhandup 账户服务会暂存设备名、连接地址、证书指纹及在线状态，帮助同一账户的设备直连。中转服务用于获取公网地址。直连失败时不会经服务器转发文件。本机保存用于匹配上次账户的摘要，仅在同一账户下恢复已开启的在线传输。';
@@ -337,7 +385,7 @@ class _Translations$usb$zh_CN extends Translations$usb$en {
   String get disconnected => 'USB 连接已变化，请重新连接后重试。';
   @override
   String get guide =>
-      '安卓 · 解锁手机，选择“文件传输 / MTP”，无需开启网络共享。也支持 USB 网络共享。\n\n电脑 · 使用支持 USB4 或雷电联网的设备，或带网卡驱动的 USB 桥接线。\n\niPhone · 在电脑安装“Apple 设备”，手机信任电脑后开启个人热点。';
+      'USB 原生直传 · 两端运行新版并启用 HTTPS。首次连接需授权，兼容设备可自动重连。无需共享网络。若电脑没有可用的 WinUSB 接口，可使用 MTP 或 Wi-Fi。\n\n安卓 · 解锁手机，选择“文件传输 / MTP”，无需开启网络共享。也支持 USB 网络共享。\n\n电脑 · 使用支持 USB4 或雷电联网的设备，或带网卡驱动的 USB 桥接线。\n\niPhone · 在电脑安装“Apple 设备”，手机信任电脑后开启个人热点。';
 }
 
 // Path: general

@@ -12,7 +12,8 @@ use tokio_util::sync::CancellationToken;
 
 /// HTTP client for LocalSend Protocol v2.2.
 pub struct LsHttpClientV2 {
-    client: reqwest::Client,
+    pub(super) client: reqwest::Client,
+    pub(super) pinned: bool,
 }
 
 impl LsHttpClientV2 {
@@ -36,6 +37,7 @@ impl LsHttpClientV2 {
         timeout: Option<std::time::Duration>,
     ) -> Result<Self, ClientError> {
         Ok(Self {
+            pinned: expected_fingerprint.is_some(),
             client: super::create_reqwest_client(private_key, cert, expected_fingerprint, timeout)?,
         })
     }
@@ -56,7 +58,10 @@ impl LsHttpClientV2 {
             .redirect(reqwest::redirect::Policy::none())
             .build()?;
 
-        Ok(Self { client })
+        Ok(Self {
+            client,
+            pinned: false,
+        })
     }
 
     /// Registers with another device for discovery.
@@ -174,10 +179,17 @@ impl LsHttpClientV2 {
         // that stalls after sending the headers would otherwise keep the
         // cancelled request alive.
         let response = async {
-            let res = self
+            let request = self
                 .client
                 .post(&url)
-                .header("Content-Type", "application/json")
+                .header("Content-Type", "application/json");
+            let request = if self.pinned && protocol == ProtocolType::Https && public_key.is_none()
+            {
+                request.header("x-lsu-chunks", "1")
+            } else {
+                request
+            };
+            let res = request
                 .body(serde_json::to_string(&payload)?)
                 .send()
                 .await?;

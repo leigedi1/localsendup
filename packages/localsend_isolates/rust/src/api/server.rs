@@ -8,7 +8,7 @@ use localsend::http::server::internal::{InternalConfig, InternalEvent};
 pub use localsend::http::server::v2::SessionEndReasonV2;
 use localsend::http::server::v2::{PrepareUploadDecisionV2, ServerEventV2};
 use localsend::http::server::web::{
-    WebConfig, WebMode as CoreWebMode, WebDownloadConfig, WebDownloadEvent,
+    WebConfig, WebDownloadConfig, WebDownloadEvent, WebMode as CoreWebMode,
 };
 pub use localsend::http::server::web::{WebI18n, WebPages};
 use localsend::http::state::ClientInfo;
@@ -276,6 +276,8 @@ pub async fn start_server(
     )
     .await?;
 
+    #[cfg(any(windows, target_os = "android"))]
+    crate::aoa::set_service(handle.usb.clone());
     let instance = Arc::new(ServerInstance {
         handle,
         stop_tx: Mutex::new(Some(stop_tx)),

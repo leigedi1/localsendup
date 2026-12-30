@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/mtp_page.dart';
+import 'package:localsend_app/provider/network/aoa_provider.dart';
 import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/util/native/mtp.dart';
 import 'package:localsend_app/util/native/usb_link.dart';
@@ -52,9 +53,18 @@ class UsbTransferPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final links = context.watch(usbProvider);
+    final usb = context.watch(aoaProvider);
     return TransportTile(
       title: t.usb.title,
-      detail: links.isEmpty ? t.up.connectUsb : links.map(_speed).join('  ·  '),
+      detail:
+          usb.peer?.alias ??
+          (usb.status == -4
+              ? t.up.nativeWaiting
+              : usb.status < 0
+              ? t.up.nativeUsb
+              : links.isEmpty
+              ? t.up.connectUsb
+              : links.map(_speed).join('  ·  ')),
       icon: Icons.usb_rounded,
       trailing: Tooltip(
         message: t.usb.guide,
@@ -119,12 +129,12 @@ class _UsbChooserState extends State<_UsbChooser> {
       final result = await widget.probe();
       if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
       final count = result.phones.length + result.links.length;
-      if (count == 1) {
+      if (count == 1 && context.ref.read(aoaProvider).status == 0) {
         Navigator.pop<Object>(context, result.phones.isNotEmpty ? result.phones.single : result.links.single);
         return;
       }
       _targets = result;
-      if (count == 0) _retry = Timer(const Duration(seconds: 3), _scan);
+      if (count == 0 && context.ref.read(aoaProvider).status == 0) _retry = Timer(const Duration(seconds: 3), _scan);
     } catch (_) {
       _failed = true;
       _targets = null;
@@ -135,6 +145,7 @@ class _UsbChooserState extends State<_UsbChooser> {
 
   @override
   Widget build(BuildContext context) {
+    final usb = context.watch(aoaProvider);
     final targets = _targets;
     final empty = targets == null || targets.links.isEmpty && targets.phones.isEmpty;
     return AlertDialog(
@@ -145,18 +156,28 @@ class _UsbChooserState extends State<_UsbChooser> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (usb.status != 0) ...[
+              NativeUsbCard(usb: usb),
+              const SizedBox(height: 10),
+            ],
             if (_busy && targets == null)
               const LinearProgressIndicator()
             else if (empty)
-              Text(_failed ? t.usb.disconnected : t.up.plugIn)
+              if (usb.status == 0) ...[
+                Text(_failed ? t.usb.disconnected : t.up.plugIn),
+                const SizedBox(height: 12),
+                Text(t.up.nativeFallback, style: Theme.of(context).textTheme.bodySmall),
+              ] else
+                const SizedBox.shrink()
             else ...[
-              for (final phone in targets.phones)
-                ListTile(
-                  leading: const Icon(Icons.phone_android),
-                  title: Text(phone.name),
-                  subtitle: Text(t.up.mtp),
-                  onTap: _busy ? null : () => Navigator.pop(context, phone),
-                ),
+              if (usb.peer == null && usb.status != -4 && usb.status != -5)
+                for (final phone in targets.phones)
+                  ListTile(
+                    leading: const Icon(Icons.phone_android),
+                    title: Text(phone.name),
+                    subtitle: Text(t.up.mtp),
+                    onTap: _busy ? null : () => Navigator.pop(context, phone),
+                  ),
               for (final link in targets.links)
                 ListTile(
                   leading: const Icon(Icons.cable),
@@ -176,6 +197,79 @@ class _UsbChooserState extends State<_UsbChooser> {
         TextButton(onPressed: () => Navigator.pop(context), child: Text(t.general.cancel)),
         TextButton(onPressed: _busy ? null : _scan, child: Text(t.usb.refresh)),
       ],
+    );
+  }
+}
+
+class NativeUsbCard extends StatelessWidget {
+  final AoaState usb;
+  const NativeUsbCard({required this.usb});
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final connected = usb.peer != null;
+    final hint = switch (usb.status) {
+      -1 => t.up.nativeSwitch,
+      -2 => t.up.nativeBusy,
+      -3 => t.up.nativeUnsupported,
+      -4 => t.up.nativeWaiting,
+      -5 => t.up.nativeDriver,
+      -6 => t.up.nativeOne,
+      -7 => t.up.nativeHttps,
+      -8 => t.up.nativeAllow,
+      _ => connected ? t.up.nativeReady : t.up.nativeHint,
+    };
+    final connect = usb.candidate > 0 || usb.status == -8;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: connected ? colors.secondaryContainer : colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(connected ? Icons.verified_user_outlined : Icons.usb_rounded, size: 22),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    usb.peer?.alias ?? t.up.nativeUsb,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (usb.status == -4) const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(hint, style: theme.textTheme.bodyMedium),
+            if (connect || connected && theme.platform == TargetPlatform.windows) ...[
+              const SizedBox(height: 10),
+              if (connect)
+                FilledButton.icon(
+                  icon: const Icon(Icons.cable, size: 18),
+                  label: Text(t.up.nativeConnect),
+                  onPressed: () async {
+                    await context.ref.read(aoaMonitorProvider).refresh(approve: true);
+                  },
+                )
+              else
+                TextButton(
+                  onPressed: () async {
+                    await context.ref.read(aoaMonitorProvider).forget();
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.up.nativeSaved)));
+                  },
+                  child: Text(t.up.nativeForget),
+                ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

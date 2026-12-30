@@ -1,5 +1,10 @@
 use thiserror::Error;
 
+// Negotiated only for pinned, mutually authenticated LocalSendUp v2 transfers.
+pub(crate) const PART_BYTES: usize = 1024 * 1024;
+pub(crate) const MIN_PARALLEL: u64 = 4 * PART_BYTES as u64;
+pub(crate) const LANES: usize = 3;
+
 pub mod client;
 pub mod dto;
 pub mod dto_v2;

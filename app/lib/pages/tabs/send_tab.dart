@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
+import 'package:localsend_app/provider/network/aoa_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
@@ -22,6 +24,7 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/custom_icon_button.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/send_mode_help_dialog.dart';
+import 'package:localsend_app/widget/fast_transfer_help.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/online_panel.dart';
 import 'package:localsend_app/widget/rotating_widget.dart';
@@ -84,6 +87,7 @@ class SendLayout extends StatelessWidget {
     final colors = theme.colorScheme;
     final windows = checkPlatform([TargetPlatform.windows]);
     final devices = vm.nearbyDevices;
+    final native = Platform.isWindows || Platform.isAndroid ? context.watch(aoaProvider).peer : null;
     final files = vm.selectedFiles;
     return Center(
       child: ConstrainedBox(
@@ -235,6 +239,10 @@ class SendLayout extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (checkPlatform([TargetPlatform.android]) && !compact) ...[
+                    SizedBox(height: gap),
+                    const FastTransferHelp(),
+                  ],
                   if (windows) ...[
                     SizedBox(height: gap),
                     SizedBox(
@@ -286,9 +294,13 @@ class SendLayout extends StatelessWidget {
                         }
                         final device = devices[index - 1];
                         final favoriteEntry = vm.favoriteDevices.findDevice(device);
-                        final name = !vm.wiredPeers.contains(device.fingerprint)
-                            ? favoriteEntry?.alias
-                            : '${favoriteEntry?.alias ?? device.alias}  ·  USB';
+                        final name = vm.wiredPeers.contains(device.fingerprint)
+                            ? '${favoriteEntry?.alias ?? device.alias}  ·  ${transferEndpoints(device, native).length > 1
+                                  ? t.up.fastTitle
+                                  : native?.fingerprint == device.fingerprint
+                                  ? t.up.nativeUsb
+                                  : 'USB'}'
+                            : favoriteEntry?.alias;
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Hero(
@@ -593,7 +605,7 @@ class _MultiSendDeviceListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ref = context.ref;
-    final session = ref.watch(sendProvider).values.firstWhereOrNull((s) => s.target.ip == device.ip);
+    final session = ref.watch(sendProvider).values.firstWhereOrNull((s) => s.target.fingerprint == device.fingerprint);
     final String? info;
     final double? progress;
     if (session != null) {

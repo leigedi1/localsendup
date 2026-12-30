@@ -7,6 +7,12 @@ allprojects {
 
 rootProject.buildDir = '../build'
 subprojects {
+    // Flutter plugins still declare a variety of old Android build tools.
+    // Resolve the same build classpath as the application in settings.gradle.
+    buildscript.configurations.configureEach {
+        resolutionStrategy.force 'com.android.tools.build:gradle:8.12.1',
+                'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.21'
+    }
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
 
@@ -17,6 +23,7 @@ subprojects {
         if (project.plugins.hasPlugin("com.android.application") ||
                 project.plugins.hasPlugin("com.android.library")) {
             project.android {
+                ndkVersion "27.3.13750724"
                 compileSdkVersion 36
                 buildToolsVersion "36.0.0"
             }

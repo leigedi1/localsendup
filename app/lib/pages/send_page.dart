@@ -97,6 +97,8 @@ class _SendPageState extends State<SendPage> with Refena {
     final targetDevice = sendState?.target ?? _targetDevice!;
     final targetFavoriteEntry = ref.watch(favoritesProvider.select((state) => state.findDevice(targetDevice)));
     final waiting = sendState?.status == SessionStatus.waiting;
+    final sender = ref.notifier(sendProvider);
+    final sample = sender.sample(widget.sessionId);
 
     return PopScope(
       onPopInvokedWithResult: (didPop, result) {
@@ -172,7 +174,9 @@ class _SendPageState extends State<SendPage> with Refena {
                             switch (sendState.status) {
                               SessionStatus.waiting => Padding(
                                 padding: const EdgeInsets.only(bottom: 20),
-                                child: sendState.hashedFileCount < sendState.files.length
+                                child: sender.measuring(widget.sessionId)
+                                    ? Text(t.up.measuring)
+                                    : sendState.hashedFileCount < sendState.files.length
                                     ? Column(
                                         children: [
                                           Text(
@@ -188,7 +192,12 @@ class _SendPageState extends State<SendPage> with Refena {
                                           ),
                                         ],
                                       )
-                                    : Text(t.sendPage.waiting, textAlign: TextAlign.center),
+                                    : Text(
+                                        sample == null
+                                            ? t.sendPage.waiting
+                                            : '${sample.usb ? 'USB' : t.up.wifiLan} · ${sample.mbps.toStringAsFixed(1)} Mb/s\n${t.sendPage.waiting}',
+                                        textAlign: TextAlign.center,
+                                      ),
                               ),
                               SessionStatus.declined => Padding(
                                 padding: const EdgeInsets.only(bottom: 20),

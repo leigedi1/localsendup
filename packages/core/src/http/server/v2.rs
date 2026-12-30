@@ -1,3 +1,4 @@
+pub(crate) mod parallel;
 use crate::http::dto_v2::{
     InfoResponseDtoV2, PrepareUploadRequestDtoV2, PrepareUploadResponseDtoV2, RegisterDtoV2,
     RegisterResponseDtoV2,
@@ -255,6 +256,9 @@ pub(crate) async fn prepare_upload(
     )
     .await?;
 
+    let parallel = client_info.tls
+        && client_info.cert.is_some()
+        && req.headers().get("x-lsu-chunks").is_some_and(|v| v == "1");
     let mut payload = req
         .into_body()
         .collect_to_json::<PrepareUploadRequestDtoV2>(PREPARE_UPLOAD_BODY_LIMIT)
@@ -312,7 +316,7 @@ pub(crate) async fn prepare_upload(
         session_id: session_id.clone(),
         ip: client_info.ip,
         info: payload.info,
-        sender_fingerprint,
+        sender_fingerprint: sender_fingerprint.clone(),
         files: payload.files.clone(),
         decision_tx,
     };
@@ -351,9 +355,18 @@ pub(crate) async fn prepare_upload(
         .into_iter()
         .filter(|(id, _)| accepted_ids.contains(id))
         .map(|(id, dto)| {
+            let nonce = Uuid::new_v4();
+            let (token, chunks) = match sender_fingerprint.as_deref() {
+                Some(peer) if parallel && dto.size >= crate::http::MIN_PARALLEL => (
+                    format!("lsu1.{}.{nonce}", dto.size),
+                    Some(parallel::Pipe::new(peer)),
+                ),
+                _ => (nonce.to_string(), None),
+            };
             let file = SessionFileV2 {
                 dto,
-                token: Uuid::new_v4().to_string(),
+                token,
+                chunks,
                 status: FileStatusV2::Pending,
                 attempts: 0,
             };
@@ -414,6 +427,10 @@ pub(crate) async fn upload(
             "Missing parameters".to_string(),
         ));
     };
+
+    if req.headers().contains_key("x-lsu-part") {
+        return parallel::receive(req, v2, client_info, session_id, file_id, token).await;
+    }
 
     // Validate the request and mark the file as in progress.
     let file_dto = {
@@ -698,6 +715,9 @@ async fn finalize_file(v2: &V2State, session_id: &str, file_id: &str, result: Sa
         }
         if let Some(file) = session.files.get_mut(file_id) {
             if file.status == FileStatusV2::InProgress {
+                if let Some(pipe) = &mut file.chunks {
+                    pipe.reset();
+                }
                 file.status = match result {
                     SaveResult::Success => FileStatusV2::Finished,
                     SaveResult::HashMismatch if file.attempts < MAX_UPLOAD_ATTEMPTS => {

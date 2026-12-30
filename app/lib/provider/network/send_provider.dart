@@ -12,9 +12,12 @@ import 'package:localsend_app/pages/send_page.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
+import 'package:localsend_app/provider/network/aoa_provider.dart';
 import 'package:localsend_app/provider/network/usb_provider.dart';
+import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/fast_route.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/usb_link.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
@@ -54,6 +57,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   SendNotifier();
 
   final _onlineRoutes = <String, Device? Function()>{};
+  final _measuring = <String>{};
+  final _samples = <String, RouteSample>{};
+  bool measuring(String id) => _measuring.contains(id);
+  RouteSample? sample(String id) => _samples[id];
+
   final _usbSessions = <String, UsbLink>{};
 
   /// Cancel tokens of the running checksum calculations.
@@ -99,7 +107,9 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     UsbLink? usbLink,
     Device? Function()? onlineRoute,
   }) async {
-    final wired = onlineRoute != null
+    final native = ref.read(aoaProvider).peer;
+    final routes = onlineRoute == null && usbLink == null ? transferEndpoints(target, native) : const <FastEndpoint>[];
+    var wired = onlineRoute != null
         ? null
         : usbLink == null
         ? wiredTarget(target, ref.read(usbProvider))
@@ -110,7 +120,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     final client = ref.read(httpProvider).pinnedTo(target.fingerprint);
     final sessionId = _uuid.v4();
     if (onlineRoute != null) _onlineRoutes[sessionId] = onlineRoute;
-    if (wired != null) _usbSessions[sessionId] = wired.$2;
+    final measure = routes.length > 1 || routes.isNotEmpty && files.any((file) => file.size >= 4194304);
+    if (measure) _measuring.add(sessionId);
     final createChecksums = ref.read(settingsProvider).createChecksums;
 
     // The ids are assigned upfront, so the checksums calculated below
@@ -175,6 +186,36 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         transition: RouterinoTransition.fade(),
       );
     }
+
+    if (measure) {
+      RouteSample? result;
+      try {
+        result = await measureRoutes(routes, target.fingerprint, ref.read(securityProvider)).timeout(const Duration(seconds: 5));
+      } catch (_) {
+        // Old peers and unsupported interfaces keep the original pinned route.
+      } finally {
+        _measuring.remove(sessionId);
+      }
+      if (state[sessionId] == null) return;
+      if (result != null) {
+        final winner = result.endpoint;
+        target = target.copyWith(ip: winner.host, port: winner.port, https: true);
+        UsbLink? match;
+        for (final link in ref.read(usbProvider)) {
+          if (link.routesTo(winner.host)) {
+            match = link;
+            break;
+          }
+        }
+        wired = match == null ? null : (target, match);
+        _samples[sessionId] = (endpoint: winner, mbps: result.mbps, usb: winner.host == '127.0.0.1' || result.usb || match != null);
+      }
+      state = state.updateSession(
+        sessionId: sessionId,
+        state: (s) => s?.copyWith(target: target),
+      );
+    }
+    if (wired != null) _usbSessions[sessionId] = wired.$2;
 
     // Calculate the checksums which are part of the request.
     // The files are read and hashed in Rust, one file after another.
@@ -892,6 +933,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     _cancelRunningRequests(sessionState);
     _onlineRoutes.remove(sessionId);
     _usbSessions.remove(sessionId);
+    _measuring.remove(sessionId);
+    _samples.remove(sessionId);
     state = state.removeSession(ref, sessionId);
     if (sessionState.status == SessionStatus.finished && ref.read(settingsProvider).sendMode == SendMode.single) {
       // clear selected files
@@ -906,6 +949,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
     _onlineRoutes.clear();
     _usbSessions.clear();
+    _measuring.clear();
+    _samples.clear();
     state = {};
     ref.notifier(fileTransferProvider).removeAllSessions();
   }

@@ -49,6 +49,17 @@ class UsbMonitor {
           for (final ip in adapter.addresses) (adapter.index, ip.address).toString(),
       ]..sort();
       final signature = (keys, settings.networkWhitelist, settings.networkBlacklist).toString();
+      // Switching tethering does not necessarily change Android's default
+      // network, so Connectivity alone misses RNDIS and hotspot changes.
+      if (Platform.isAndroid) {
+        final changed = _signature != null && _signature != signature;
+        _signature = signature;
+        if (changed || force) {
+          await ref.redux(localIpProvider).dispatchAsync(FetchLocalIpAction());
+          if (!_disposed) ref.redux(parentIsolateProvider).dispatch(IsolateDiscoveryRestartAction());
+        }
+        return;
+      }
       // A renegotiation or a short disconnect can leave the IP unchanged.
       final now = DateTime.now();
       if (!force && signature == _signature && _lastProbe != null && now.difference(_lastProbe!) < const Duration(seconds: 30)) return;

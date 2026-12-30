@@ -9,6 +9,7 @@ import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
+import 'package:localsend_app/provider/network/aoa_provider.dart';
 import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
@@ -61,10 +62,12 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with Refena {
   UsbMonitor? _monitor;
+  AoaMonitor? _accessory;
 
   @override
   void dispose() {
     _monitor?.dispose();
+    _accessory?.dispose();
     super.dispose();
   }
 
@@ -84,6 +87,16 @@ class _HomePageState extends State<HomePage> with Refena {
     ensureRef((ref) async {
       ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(widget.initialTab));
       await postInit(context, ref, widget.appStart);
+      if (mounted && (Platform.isWindows || Platform.isAndroid)) {
+        final accessory = ref.read(aoaMonitorProvider);
+        accessory.start();
+        _accessory = accessory;
+      }
+      if (mounted && Platform.isAndroid) {
+        final monitor = ref.read(usbMonitorProvider);
+        monitor.start();
+        _monitor = monitor;
+      }
       if (mounted && Platform.isWindows) {
         final prefs = await SharedPreferences.getInstance();
         if (!mounted) return;

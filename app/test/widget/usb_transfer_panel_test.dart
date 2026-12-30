@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/provider/network/aoa_provider.dart';
 import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/util/native/usb_link.dart';
 import 'package:localsend_app/widget/usb_transfer_panel.dart';
@@ -52,6 +53,18 @@ void main() {
       await tester.tap(find.textContaining(link.local));
       await tester.pumpAndSettle();
       expect(chosen, link);
+      targets = (links: [], phones: [phone]);
+      context.ref.notifier(aoaProvider).setState((_) => (status: -1, peer: null, candidate: 321));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.usb.title));
+      await tester.pumpAndSettle();
+      expect(find.text(t.up.nativeConnect), findsOneWidget);
+      expect(find.text(phone.name), findsOneWidget);
+      context.ref.notifier(aoaProvider).setState((_) => (status: -5, peer: null, candidate: 0));
+      await tester.pumpAndSettle();
+      expect(find.text(t.up.nativeDriver), findsOneWidget);
+      expect(find.text(phone.name), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   }
 }

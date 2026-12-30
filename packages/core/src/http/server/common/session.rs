@@ -58,6 +58,7 @@ pub(crate) struct SessionFileV2 {
     /// Limits how often a checksum mismatch resets the file to
     /// [FileStatusV2::Pending] for a retry.
     pub(crate) attempts: u8,
+    pub(crate) chunks: Option<crate::http::server::v2::parallel::Pipe>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

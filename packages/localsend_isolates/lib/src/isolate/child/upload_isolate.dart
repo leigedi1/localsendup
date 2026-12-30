@@ -144,7 +144,11 @@ Future<void> setupHttpUploadIsolate(
 
       final cancelToken = createCancellationToken();
       ref.read(_cancelTokenProvider).putIfAbsent(task.id, () => cancelToken);
-      final pool = Pool(uploadConcurrency(uploadTask.usbRoute?.linkMbps, uploadTask.files.map((file) => file.fileSize)));
+      // Each negotiated file can use three HTTP connections. Stay below the
+      // receiver's eight-connection per-peer limit, even on a 40 Gbps link.
+      final parallel = uploadTask.files.any((file) => file.remoteFileToken.startsWith('lsu1.'));
+      final limit = uploadConcurrency(uploadTask.usbRoute?.linkMbps, uploadTask.files.map((file) => file.fileSize));
+      final pool = Pool(parallel && limit > 2 ? 2 : limit);
       try {
         await pool.forEach<HttpUploadFile, void>(uploadTask.files, (file) async {
           if (!ref.read(_cancelTokenProvider).containsKey(task.id)) {

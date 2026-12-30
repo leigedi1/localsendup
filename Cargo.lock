@@ -3317,7 +3317,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bytes",
+ "cc",
  "flutter_rust_bridge",
+ "libc",
  "localsend",
  "tokio",
  "tokio-util",

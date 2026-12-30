@@ -52,6 +52,9 @@ pub struct ServerConfigV2 {
 
 /// Runtime state of the v2 protocol endpoints.
 pub(crate) struct V2State {
+    pub(crate) chunk_writers: Arc<tokio::sync::Semaphore>,
+    pub(crate) receipts: Mutex<LruCache<String, std::time::Instant>>,
+
     /// Optional PIN required for prepare-upload requests.
     pub(crate) pin: Option<String>,
 
@@ -70,6 +73,7 @@ pub(crate) struct V2State {
 
 #[derive(Clone)]
 pub struct AppState {
+    usb_only: bool,
     /// Information about server's device.
     info: Arc<Mutex<ClientInfo>>,
 
@@ -101,6 +105,8 @@ impl AppState {
     ) -> Self {
         let v2 = v2_config.map(|config| {
             Arc::new(V2State {
+                chunk_writers: Arc::new(tokio::sync::Semaphore::new(4)),
+                receipts: Mutex::new(LruCache::new(NonZeroUsize::new(64).unwrap())),
                 pin: config.pin,
                 verify_checksums: config.verify_checksums,
                 event_tx: config.event_tx,
@@ -112,6 +118,7 @@ impl AppState {
         let internal = internal_config.map(|config| Arc::new(InternalState::new(config)));
 
         Self {
+            usb_only: false,
             info,
             web: Arc::new(WebState::from(web_config)),
             internal,
@@ -127,9 +134,30 @@ impl AppState {
     }
 }
 
-/// A handle to a running server for interactions initiated by the application
-/// (as opposed to the event channels which are driven by incoming requests).
+/// In-process entry point for USB. Only the v2 TLS service is exposed.
+/// No forwarding to a local TCP port, internal endpoints or web downloads.
+#[derive(Clone)]
+pub struct UsbService {
+    state: AppState,
+    tls: tokio_rustls::TlsAcceptor,
+    stop: CancellationToken,
+}
+impl UsbService {
+    pub async fn stopped(&self) {
+        self.stop.cancelled().await
+    }
+    pub async fn serve(&self, io: tokio::io::DuplexStream) {
+        let addr = SocketAddr::from(([127, 0, 0, 2], 0));
+        tokio::select! {
+            _=self.stopped()=>{},
+            _=serve_connection(io,addr,Some(self.tls.clone()),self.state.clone())=>{}
+        }
+    }
+}
+
+/// A running server and its virtual USB attachment point.
 pub struct ServerHandle {
+    pub usb: Option<UsbService>,
     v2: Option<Arc<V2State>>,
 
     /// The port the listeners are bound to.
@@ -245,6 +273,19 @@ pub async fn start_with_port(
     let ipv6_bound = ipv6_listener.is_some();
 
     let cancel = CancellationToken::new();
+    let usb = match (&tls_config, &state.v2) {
+        (Some(config), Some(v2)) => {
+            let mut restricted = AppState::new(info.clone(), None, None, WebConfig::default());
+            restricted.v2 = Some(v2.clone());
+            restricted.usb_only = true;
+            Some(UsbService {
+                state: restricted,
+                tls: create_tls_config(config, true)?,
+                stop: cancel.clone(),
+            })
+        }
+        _ => None,
+    };
     let connections = TaskTracker::new();
 
     let task = tokio::spawn({
@@ -291,6 +332,7 @@ pub async fn start_with_port(
     });
 
     Ok(ServerHandle {
+        usb,
         v2: state.v2.clone(),
         port: bound_port,
         ipv6_bound,
@@ -485,7 +527,7 @@ async fn start_server_with_listener(
 }
 
 async fn serve_connection(
-    tcp_stream: tokio::net::TcpStream,
+    tcp_stream: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
     remote_addr: SocketAddr,
     tls_acceptor: Option<tokio_rustls::TlsAcceptor>,
     app_state: AppState,
@@ -639,6 +681,18 @@ async fn handle_request_inner(mut req: Request<Incoming>) -> Result<Response<Box
         return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
     };
 
+    if state.usb_only
+        && !matches!(
+            req.uri().path(),
+            "/api/localsend/v2/info"
+                | "/api/localsend/v2/measure"
+                | "/api/localsend/v2/prepare-upload"
+                | "/api/localsend/v2/upload"
+                | "/api/localsend/v2/cancel"
+        )
+    {
+        return Err(AppError::Status(StatusCode::NOT_FOUND));
+    }
     let v2_enabled = state.v2.is_some();
 
     match (req.method(), req.uri().path()) {
@@ -666,6 +720,11 @@ async fn handle_request_inner(mut req: Request<Incoming>) -> Result<Response<Box
             }
 
             Ok(v2::info(state).await?.into_response())
+        }
+        (&Method::POST, "/api/localsend/v2/measure")
+            if v2_enabled && client_info.tls && client_info.cert.is_some() =>
+        {
+            v2::parallel::measure(req).await
         }
         (&Method::POST, "/api/localsend/v2/prepare-upload") => {
             if !v2_enabled {
