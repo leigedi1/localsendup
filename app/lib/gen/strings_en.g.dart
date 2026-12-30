@@ -359,8 +359,14 @@ class Translations$up$en {
   /// en: 'SHA-256 verified. Finish transfers before installing. The app must close during installation.'
   String get updateReady => 'SHA-256 verified. Finish transfers before installing. The app must close during installation.';
 
-  /// en: 'No verifiable Windows x64 installer is available for this version.'
-  String get missingAsset => 'No verifiable Windows x64 installer is available for this version.';
+  /// en: 'No verifiable installer is available for this platform.'
+  String get missingAsset => 'No verifiable installer is available for this platform.';
+
+  /// en: 'Allow installing unknown apps for localsendup in system settings, then tap Install now again.'
+  String get installPermission => 'Allow installing unknown apps for localsendup in system settings, then tap Install now again.';
+
+  /// en: 'Open download page'
+  String get openDownloadPage => 'Open download page';
 
   /// en: 'Update checks fetch releases from GitHub. Downloads require confirmation and are verified with SHA-256. Requests exclude device names, account details and files.'
   String get privacyUpdates =>

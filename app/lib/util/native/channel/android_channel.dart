@@ -81,6 +81,23 @@ Future<String?> getDownloadsDirectoryAndroid() async {
   }
 }
 
+/// Returns the app-private cache/updates directory exposed via FileProvider.
+Future<String?> getUpdateCacheDirectoryAndroid() async {
+  try {
+    return await _methodChannel.invokeMethod<String>('getUpdateCacheDirectory');
+  } catch (e) {
+    _logger.warning('Could not get update cache directory', e);
+    return null;
+  }
+}
+
+/// Launches the Android package installer for a verified APK inside cache/updates.
+/// Returns "launched" or "permission_required".
+Future<String> installApkAndroid(String path) async {
+  final result = await _methodChannel.invokeMethod<String>('installApk', {'path': path});
+  return result ?? 'failed';
+}
+
 Future<bool> getSystemAnimationsStatusAndroid() async {
   return await _methodChannel.invokeMethod('isAnimationsEnabled') ?? true;
 }

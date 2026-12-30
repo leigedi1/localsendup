@@ -11,6 +11,7 @@ import 'package:localsend_app/pages/debug/debug_page.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/util/github_releases.dart';
 import 'package:localsend_app/util/i18n.dart';
+import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:localsend_app/widget/local_send_logo.dart';
@@ -320,20 +321,31 @@ class _UpdateTileState extends State<_UpdateTile> {
     if (_busy) return;
     setState(() => _busy = true);
     String message;
-    WindowsUpdate? update;
+    ReleaseUpdate? update;
+    var checkFailed = false;
     try {
       final installed = Version.parse(widget.version);
-      final release = await checkReleases(installed);
+      ProjectRelease? release;
+      try {
+        release = await checkReleases(installed);
+      } catch (_) {
+        release = await checkMirrorRelease(installed);
+      }
       if (release == null) {
         message = t.up.noRelease;
       } else if (release.version > installed) {
         message = '${t.up.newRelease} · ${release.tag}';
-        update = Platform.isWindows ? release.update : null;
+        update = Platform.isWindows
+            ? release.update
+            : Platform.isAndroid
+            ? release.androidUpdate
+            : null;
         if (update == null) message += '\n${t.up.missingAsset}';
       } else {
         message = t.up.currentVersion;
       }
     } catch (_) {
+      checkFailed = true;
       message = t.up.checkFailed;
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -342,7 +354,7 @@ class _UpdateTileState extends State<_UpdateTile> {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => _DownloadDialog(message, update),
+      builder: (ctx) => _DownloadDialog(message, update, showDownloadSiteOnFail: checkFailed),
     );
   }
 
@@ -358,8 +370,9 @@ class _UpdateTileState extends State<_UpdateTile> {
 
 class _DownloadDialog extends StatefulWidget {
   final String message;
-  final WindowsUpdate? update;
-  const _DownloadDialog(this.message, this.update);
+  final ReleaseUpdate? update;
+  final bool showDownloadSiteOnFail;
+  const _DownloadDialog(this.message, this.update, {this.showDownloadSiteOnFail = false});
   @override
   State<_DownloadDialog> createState() => _DownloadDialogState();
 }
@@ -369,6 +382,8 @@ class _DownloadDialogState extends State<_DownloadDialog> {
   File? _file;
   bool _failed = false;
   bool _installing = false;
+  bool _launchedInstaller = false;
+  bool _needsPermission = false;
   double _progress = 0;
 
   Future<void> _discard(File file) async {
@@ -383,21 +398,49 @@ class _DownloadDialogState extends State<_DownloadDialog> {
   @override
   void dispose() {
     _client?.close();
-    if (_file != null && !_installing) unawaited(_discard(_file!));
+    if (_file != null && !_installing && !_launchedInstaller) unawaited(_discard(_file!));
     super.dispose();
   }
 
   Future<void> _download() async {
-    final client = http.Client();
+    final update = widget.update!;
+    var client = http.Client();
     setState(() {
       _client = client;
       _failed = false;
+      _needsPermission = false;
+      _launchedInstaller = false;
       _progress = 0;
     });
     try {
-      final file = await widget.update!.download(client, (value) {
-        if (mounted) setState(() => _progress = value);
-      });
+      Directory? tempDir;
+      if (Platform.isAndroid) {
+        final cachePath = await getUpdateCacheDirectoryAndroid();
+        if (cachePath == null || cachePath.isEmpty) throw const FileSystemException('Update cache unavailable');
+        tempDir = Directory(cachePath);
+      }
+      File file;
+      try {
+        file = await update.download(client, (value) {
+          if (mounted) setState(() => _progress = value);
+        }, temporary: tempDir);
+      } catch (_) {
+        if (!mounted || update.fallbackUri == null) rethrow;
+        client.close();
+        client = http.Client();
+        setState(() {
+          _client = client;
+          _progress = 0;
+        });
+        file = await update.download(
+          client,
+          (value) {
+            if (mounted) setState(() => _progress = value);
+          },
+          temporary: tempDir,
+          useFallback: true,
+        );
+      }
       if (!mounted) {
         await _discard(file);
         return;
@@ -413,10 +456,32 @@ class _DownloadDialogState extends State<_DownloadDialog> {
 
   Future<void> _install() async {
     final file = _file!;
-    setState(() => _installing = true);
+    setState(() {
+      _installing = true;
+      _needsPermission = false;
+    });
     try {
       if (!await widget.update!.verified(file)) throw const FormatException();
       if (!mounted) return;
+      if (Platform.isAndroid) {
+        final status = await installApkAndroid(file.path);
+        if (!mounted) return;
+        if (status == 'permission_required') {
+          setState(() {
+            _installing = false;
+            _needsPermission = true;
+          });
+          return;
+        }
+        if (status == 'launched') {
+          setState(() {
+            _installing = false;
+            _launchedInstaller = true;
+          });
+          return;
+        }
+        throw const FormatException('Unexpected installer status');
+      }
       await Process.start(
         file.path,
         const ['/CLOSEAPPLICATIONS'],
@@ -443,6 +508,8 @@ class _DownloadDialogState extends State<_DownloadDialog> {
   @override
   Widget build(BuildContext context) {
     final downloading = _client != null;
+    final platformLabel = Platform.isAndroid ? 'Android ARM64' : 'Windows x64';
+    final showSiteButton = (_failed || (widget.update == null && widget.showDownloadSiteOnFail)) && !downloading;
     return PopScope(
       canPop: !_installing,
       child: AlertDialog(
@@ -457,15 +524,24 @@ class _DownloadDialogState extends State<_DownloadDialog> {
               Text(widget.message),
               if (widget.update case final update?) ...[
                 const SizedBox(height: 12),
-                Text('${(update.size / 1048576).toStringAsFixed(1)} MB  ·  Windows x64'),
+                Text('${(update.size / 1048576).toStringAsFixed(1)} MB  ·  $platformLabel'),
                 if (downloading) ...[const SizedBox(height: 12), LinearProgressIndicator(value: _progress), Text('${(_progress * 100).floor()}%')],
                 if (_file != null) Text(t.up.updateReady),
+                if (_needsPermission) ...[
+                  const SizedBox(height: 8),
+                  Text(t.up.installPermission, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                ],
                 if (_failed) Text(t.up.downloadError, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ],
             ],
           ),
         ),
         actions: [
+          if (showSiteButton)
+            TextButton(
+              onPressed: () => launchUrl(Uri.parse(downloadSiteUrl), mode: LaunchMode.externalApplication),
+              child: Text(t.up.openDownloadPage),
+            ),
           TextButton(onPressed: _installing ? null : () => Navigator.pop(context), child: Text(downloading ? t.general.cancel : t.general.close)),
           if (widget.update != null && !downloading)
             FilledButton(

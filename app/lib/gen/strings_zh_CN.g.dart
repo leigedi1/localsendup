@@ -289,7 +289,11 @@ class _Translations$up$zh_CN extends Translations$up$en {
   @override
   String get updateReady => '已核对 SHA-256。请在传输结束后安装，安装期间需要关闭应用。';
   @override
-  String get missingAsset => '此版本没有可验证的 Windows x64 安装包。';
+  String get missingAsset => '此版本没有适用于当前平台的可验证安装包。';
+  @override
+  String get installPermission => '请先在系统设置中允许 localsendup 安装未知应用，返回后再点击“立即安装”。';
+  @override
+  String get openDownloadPage => '前往下载页';
   @override
   String get privacyUpdates => '检查更新时从 GitHub 获取版本列表。确认下载后，应用会获取安装包并核对 SHA-256。更新请求不包含设备名、账户信息或文件。';
   @override

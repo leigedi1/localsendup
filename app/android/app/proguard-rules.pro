@@ -12,6 +12,9 @@
 # Keep foreground task service referenced by AndroidManifest
 -keep class com.pravera.flutter_foreground_task.** { *; }
 
+# Keep FileProvider for in-app APK updates
+-keep class androidx.core.content.FileProvider { *; }
+
 # Preserve annotations and generic signatures for JSON/reflection
 -keepattributes *Annotation*,Signature,EnclosingMethod,InnerClasses
 

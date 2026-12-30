@@ -1,0 +1,16 @@
+{
+  "tag": "v1.0.3",
+  "prerelease": false,
+  "assets": [
+    {
+      "name": "localsendup-1.0.3-windows-x64-setup.exe",
+      "size": 13904582,
+      "sha256": "c9fbd703a81574eccfe9d60a6c255d79691a0cd998b6c1c50747dfadc34a4b88"
+    },
+    {
+      "name": "localsendup-1.0.3-android-arm64.apk",
+      "size": 14877074,
+      "sha256": "1045a9f609733170b46f5f526e6bef62bdef6796369c2097c409b877d599bd33"
+    }
+  ]
+}

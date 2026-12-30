@@ -124,4 +124,92 @@ void main() {
       }
     });
   });
+
+  group('Android release and mirror fallback', () {
+    const apkName = 'localsendup-1.0.3-android-arm64.apk';
+    const exeName = 'localsendup-1.0.3-windows-x64-setup.exe';
+    final apkData = utf8.encode('android apk payload');
+    final exeData = utf8.encode('windows exe payload');
+    final apkSha = sha256.convert(apkData).toString();
+    final exeSha = sha256.convert(exeData).toString();
+    final apkAsset = {
+      'name': apkName,
+      'size': apkData.length,
+      'state': 'uploaded',
+      'digest': 'sha256:$apkSha',
+    };
+    final exeAsset = {
+      'name': exeName,
+      'size': exeData.length,
+      'state': 'uploaded',
+      'digest': 'sha256:$exeSha',
+    };
+
+    test('extracts both Windows and Android assets from GitHub release', () {
+      final rel = latestCompatibleRelease([
+        {
+          ...release('v1.0.3'),
+          'assets': [exeAsset, apkAsset],
+        },
+      ], Version(1, 0, 2))!;
+      expect(rel.update?.name, exeName);
+      expect(rel.androidUpdate?.name, apkName);
+      expect(rel.androidUpdate?.digest, apkSha);
+      expect(rel.androidUpdate?.fallbackUri?.host, 'local.wole110.me');
+    });
+
+    test('rejects invalid Android asset metadata', () {
+      for (final override in [
+        {'name': 'localsendup-1.0.3-android-armv7.apk'},
+        {'digest': 'sha256:bad'},
+        {'size': 0},
+        {'state': 'starter'},
+      ]) {
+        final rel = latestCompatibleRelease([
+          {
+            ...release('v1.0.3'),
+            'assets': [
+              {...apkAsset, ...override},
+            ],
+          },
+        ], Version(1, 0, 2))!;
+        expect(rel.androidUpdate, isNull);
+      }
+    });
+
+    test('checkMirrorRelease parses official mirror JSON and verifies fallback download', () async {
+      final rel = (await checkMirrorRelease(
+        Version(1, 0, 2),
+        client: MockClient((req) async {
+          expect(req.url.toString(), 'https://local.wole110.me/latest.json');
+          return http.Response(
+            jsonEncode({
+              'tag': 'v1.0.3',
+              'assets': [
+                {'name': exeName, 'size': exeData.length, 'sha256': exeSha},
+                {'name': apkName, 'size': apkData.length, 'sha256': apkSha},
+              ],
+            }),
+            200,
+          );
+        }),
+      ))!;
+      expect(rel.version, Version(1, 0, 3));
+      expect(rel.androidUpdate?.uri.host, 'local.wole110.me');
+      expect(rel.androidUpdate?.fallbackUri?.host, 'github.com');
+
+      final dir = await Directory.systemTemp.createTemp('lsu-mirror-');
+      try {
+        final client = MockClient((req) async {
+          expect(req.url.host, 'local.wole110.me');
+          expect(req.url.path, '/$apkName');
+          return http.Response.bytes(apkData, 200);
+        });
+        final file = await rel.androidUpdate!.download(client, (_) {}, temporary: dir);
+        expect(await rel.androidUpdate!.verified(file), isTrue);
+      } finally {
+        await dir.delete(recursive: true);
+      }
+    });
+  });
 }
