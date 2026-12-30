@@ -107,6 +107,8 @@ jobs:
         id: inno_version
         run: |
           VERSION=$(grep '#define MyAppVersion ' support/scripts/compile_windows_exe-inno.iss | sed 's/#define MyAppVersion "//' | sed 's/"//')
+          RELEASE=$(sed -n 's/^version: \([^+ ]*\).*/\1/p' app/pubspec.yaml)
+          grep -Fxq "#define AppRelease \"$RELEASE\"" support/scripts/localsendup_beta.iss
           echo "Inno Setup version is $VERSION"
           echo "inno_version=$VERSION" >> $GITHUB_ENV
 

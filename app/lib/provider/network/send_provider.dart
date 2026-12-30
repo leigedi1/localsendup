@@ -53,6 +53,7 @@ final sendProvider = NotifierProvider<SendNotifier, Map<String, SendSessionState
 class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   SendNotifier();
 
+  final _onlineRoutes = <String, Device? Function()>{};
   final _usbSessions = <String, UsbLink>{};
 
   /// Cancel tokens of the running checksum calculations.
@@ -96,13 +97,19 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     required List<CrossFile> files,
     required bool background,
     UsbLink? usbLink,
+    Device? Function()? onlineRoute,
   }) async {
-    final wired = usbLink == null ? wiredTarget(target, ref.read(usbProvider)) : (target, usbLink);
+    final wired = onlineRoute != null
+        ? null
+        : usbLink == null
+        ? wiredTarget(target, ref.read(usbProvider))
+        : (target, usbLink);
     if (wired != null) target = wired.$1;
     // Pinned to the device the user picked, so the request is not sent at all
     // if someone else answers on that address.
     final client = ref.read(httpProvider).pinnedTo(target.fingerprint);
     final sessionId = _uuid.v4();
+    if (onlineRoute != null) _onlineRoutes[sessionId] = onlineRoute;
     if (wired != null) _usbSessions[sessionId] = wired.$2;
     final createChecksums = ref.read(settingsProvider).createChecksums;
 
@@ -268,6 +275,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         invalidPin = false;
         try {
           if (wired != null && !wired.$2.routesTo(target.ip!)) throw StateError(t.usb.disconnected);
+          if (onlineRoute != null) target = onlineRoute() ?? (throw StateError(t.up.peerGone));
           response = await client.prepareUpload(
             protocol: target.getProtocolType(),
             ip: target.ip!,
@@ -387,7 +395,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       // so the session the receiver just created must be canceled as well.
       final remoteSessionId = response.response?.sessionId;
       if (remoteSessionId != null) {
-        unawaited(_notifyReceiverCancel(target, remoteSessionId));
+        final route = onlineRoute == null ? target : onlineRoute();
+        if (route != null) unawaited(_notifyReceiverCancel(route, remoteSessionId));
       }
       return;
     }
@@ -685,7 +694,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
 
     final link = _usbSessions[sessionId];
-    if (link != null && !link.routesTo(sessionState.target.ip!)) {
+    final route = _onlineRoutes[sessionId];
+    final target = route == null ? sessionState.target : route();
+    if (target == null || (link != null && !link.routesTo(target.ip!))) {
+      final message = target == null ? t.up.peerGone : t.usb.disconnected;
       ref
           .notifier(fileTransferProvider)
           .setStatuses(
@@ -698,7 +710,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           files: {
             ...s.files,
             for (final file in files)
-              if (file.token != null) file.file.id: file.copyWith(errorMessage: t.usb.disconnected),
+              if (file.token != null) file.file.id: file.copyWith(errorMessage: message),
           },
         ),
       );
@@ -719,7 +731,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                   ),
             remoteSessionId: sessionState.remoteSessionId,
             files: uploadFiles,
-            device: sessionState.target,
+            device: target,
           ),
         );
 
@@ -812,7 +824,9 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
 
     // notify the receiver
-    unawaited(_notifyReceiverCancel(sessionState.target, remoteSessionId));
+    final route = _onlineRoutes[sessionId];
+    final target = route == null ? sessionState.target : route();
+    if (target != null) unawaited(_notifyReceiverCancel(target, remoteSessionId));
 
     // finally, close session locally
     closeSession(sessionId);
@@ -876,6 +890,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
     TransferNotification.stop(sessionId);
     _cancelRunningRequests(sessionState);
+    _onlineRoutes.remove(sessionId);
     _usbSessions.remove(sessionId);
     state = state.removeSession(ref, sessionId);
     if (sessionState.status == SessionStatus.finished && ref.read(settingsProvider).sendMode == SendMode.single) {
@@ -889,6 +904,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       TransferNotification.stop(session.sessionId);
       _cancelRunningRequests(session);
     }
+    _onlineRoutes.clear();
     _usbSessions.clear();
     state = {};
     ref.notifier(fileTransferProvider).removeAllSessions();

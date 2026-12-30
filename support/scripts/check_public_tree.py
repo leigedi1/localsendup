@@ -19,7 +19,7 @@ SENSITIVE = [
     ("backend assignment", rb"""(?i)\b(?:relay|account|signal(?:ing)?|turn|stun|backend)[_-]?(?:host|server|url|endpoint|addr(?:ess)?)\b['"]?\s*[:=]\s*['"][a-z0-9:/.-]+[.:][a-z0-9]+"""),
     ("companion config", rb"(?i)\bairhand(?:up)?[_-](?:server|relay|account|signal|api|stun|turn|token|secret|key|url)[a-z0-9_]*\b"),
 ]
-BRIDGE = {"app/lib/util/native/airhand.dart", "app/windows/runner/airhand_bridge.cpp", "app/lib/widget/online_panel.dart"}
+BRIDGE = {"app/lib/provider/network/online_session.dart", "app/lib/util/native/airhand.dart", "app/windows/runner/airhand_bridge.cpp", "app/lib/widget/online_panel.dart"}
 
 
 def path_issue(path):

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
@@ -382,6 +384,11 @@ class _ScanButton extends StatelessWidget {
     final (scanningFavorites, scanningIps) = context.ref.watch(nearbyDevicesProvider.select((s) => (s.runningFavoriteScan, s.runningIps)));
     final animations = context.ref.watch(animationProvider);
 
+    void refreshDevices() {
+      if (checkPlatform([TargetPlatform.windows])) unawaited(context.ref.read(onlineSessionProvider).refresh());
+      context.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
+    }
+
     final spinning = (scanningFavorites || scanningIps.isNotEmpty) && animations;
     final iconColor = !animations && scanningIps.isNotEmpty ? Theme.of(context).colorScheme.warning : null;
 
@@ -394,7 +401,7 @@ class _ScanButton extends StatelessWidget {
           reverse: true,
           child: CustomIconButton(
             onPressed: () async {
-              context.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
+              refreshDevices();
               await context.global.dispatchAsync(StartSmartScan());
             },
             child: Icon(Icons.sync, color: iconColor),
@@ -406,7 +413,7 @@ class _ScanButton extends StatelessWidget {
     return _CircularPopupButton(
       tooltip: t.sendTab.scan,
       onSelected: (ip) async {
-        context.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
+        refreshDevices();
         await context.global.dispatchAsync(StartLegacySubnetScan(subnets: [ip]));
       },
       itemBuilder: (_) {

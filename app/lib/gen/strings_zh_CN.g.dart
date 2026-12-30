@@ -186,6 +186,32 @@ class _Translations$up$zh_CN extends Translations$up$en {
   @override
   String get moreNetwork => '高级网络';
   @override
+  String get syncAccount => '正在同步 Airhandup 登录状态…';
+  @override
+  String get onlineStarting => '正在连接同账户设备…';
+  @override
+  String get bridgePipe => '未检测到本地通信接口。请打开 Airhandup 主窗口，确认两个应用都已安装。';
+  @override
+  String get bridgeDenied => '本地通信被拒绝，请用同一 Windows 用户和相同权限启动两个应用。';
+  @override
+  String get bridgeIdentity => '无法确认 Airhandup 进程身份，请检查安装位置。';
+  @override
+  String get bridgeRejected => 'Airhandup 关闭了连接。请从已安装的目录启动 localsendup，确认两个应用均为最新版。';
+  @override
+  String get bridgeSlow => 'Airhandup 本地连接繁忙，正在重试…';
+  @override
+  String get bridgeReply => 'Airhandup 返回的本地消息格式不兼容，请检查两个应用版本。';
+  @override
+  String get invalidDevice => '无法发布此设备。请检查设备名称、接收端口和 HTTPS 设置。';
+  @override
+  String get accountChanged => 'Airhandup 账户已切换，请重新开启在线传输。';
+  @override
+  String get bridgeInternal => '本地连接初始化失败，请重试。';
+  @override
+  String get onlineFileService => '账户已连接，在线设备发现暂不可用，正在重试。';
+  @override
+  String get retryOnline => '重新连接';
+  @override
   String get notRunning => 'Airhandup 未启动，请先启动 Airhandup。';
   @override
   String get peerGone => '该在线设备已离线或连接已变化，请重新选择。';
@@ -221,8 +247,6 @@ class _Translations$up$zh_CN extends Translations$up$en {
   String get auth => '请在 Airhandup 中登录或注册。两台设备需使用同一账户。';
   @override
   String get background => '请在两台电脑上保持 Airhandup 后台运行，并开启在线传输。';
-  @override
-  String get update => '当前 Airhandup 未响应，请确认已启动并支持文件直连接口。';
   @override
   String get requiresTls => '请先开启接收服务和 HTTPS 加密，并关闭网页分享。';
   @override

@@ -1,17 +1,21 @@
 #define AppName "localsendup"
-#define AppRelease "0.0.2-beta.2"
+#define AppRelease "0.0.2-beta.3"
 #define ExeName "localsendup.exe"
 #ifndef ReleaseDir
 #define ReleaseDir "..\..\app\build\windows\x64\runner\Release"
 #endif
 
 [Setup]
+#ifdef SignInstaller
+SignTool=MySignTool
+SignedUninstaller=yes
+#endif
 AppId={{39A84162-3D20-44F1-B1AF-204B9C95C73A}
 AppName={#AppName}
 AppVersion={#AppRelease}
 AppVerName={#AppName} {#AppRelease}
-VersionInfoVersion=0.0.2.3
-VersionInfoProductVersion=0.0.2.3
+VersionInfoVersion=0.0.2.4
+VersionInfoProductVersion=0.0.2.4
 VersionInfoProductTextVersion={#AppRelease}
 PrivilegesRequired=lowest
 DefaultDirName={code:DefaultPath}

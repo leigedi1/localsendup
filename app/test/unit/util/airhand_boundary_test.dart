@@ -47,7 +47,10 @@ void main() {
     expect(decode({...reply, 'username': 'error / extra text'}), isNull);
     expect(decode({...reply, 'account': 0}), isNull);
     expect(decode({...reply, 'status': 'login'}), isNull);
-    expect(decode({...reply, 'status': 'error'}), isNull);
+    final failed = decode({...reply, 'status': 'error'})!;
+    expect(failed.status, 'error');
+    expect(failed.peers, isEmpty);
+    expect(decode({...reply, 'status': 'ready'}), isNull);
   });
   test('Parsed peers expose only a pinned local tunnel and matching process ID', () {
     final response = decode(reply)!;

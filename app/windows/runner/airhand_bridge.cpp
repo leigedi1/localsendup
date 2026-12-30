@@ -120,25 +120,53 @@ extern "C" __declspec(dllexport) int LsuAirRunning(LPCWSTR exe, DWORD pid) {
   return 0;
 }
 
-extern "C" __declspec(dllexport) int LsuAirExchange(LPCWSTR exe,char* request,DWORD length,char* reply,DWORD capacity,DWORD* serverPid){
-  *serverPid = 0;
-  DWORD session=0;
-  if(!ProcessIdToSessionId(GetCurrentProcessId(),&session) || !length || length>4096)return 0;
-  const std::wstring name=L"\\\\.\\pipe\\Airhandup.LocalSendUp.1."+std::to_wstring(session);
-  Owned pipe{CreateFileW(name.c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_EXISTING,
-                        FILE_FLAG_OVERLAPPED|SECURITY_SQOS_PRESENT|SECURITY_IDENTIFICATION,nullptr)};
-  if(pipe.h==INVALID_HANDLE_VALUE)return 0;
-  ULONG pid=0;
-  if(!GetNamedPipeServerProcessId(pipe.h,&pid))return 0;
-  if (!trustedProcess(pid, exe)) return 0;
-  const auto deadline = GetTickCount64() + 1800;
+// Negative values are local error categories. Do not forward system messages,
+// process paths, account details or raw frames to the UI.
+namespace {
+constexpr int kUnavailable = -1, kDenied = -2, kUntrusted = -3, kTimeout = -4,
+              kRejected = -5, kInvalidFrame = -6, kBusy = -7;
+
+HANDLE openBridge(const std::wstring& name, ULONGLONG deadline, int* error) {
+  for (;;) {
+    HANDLE pipe = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                              FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr);
+    if (pipe != INVALID_HANDLE_VALUE) return pipe;
+    const DWORD code = GetLastError();
+    *error = code == ERROR_ACCESS_DENIED ? kDenied : code == ERROR_PIPE_BUSY ? kBusy : kUnavailable;
+    const auto now = GetTickCount64();
+    if (code != ERROR_PIPE_BUSY || now >= deadline) return INVALID_HANDLE_VALUE;
+    // Older versions have one pipe instance. Wait for it to drain, but
+    // never replay a request once writing has begun.
+    if (!WaitNamedPipeW(name.c_str(), static_cast<DWORD>(deadline - now))) return INVALID_HANDLE_VALUE;
+  }
+}
+
+int exchangeFrame(HANDLE pipe, char* request, DWORD length, char* reply, DWORD capacity, ULONGLONG deadline) {
   DWORD count = 0;
-  if (!exchange(pipe.h, false, &length, sizeof(length), deadline) ||
-      !exchange(pipe.h, false, request, length, deadline) ||
-      !exchange(pipe.h, true, &count, sizeof(count), deadline) || !count || count > capacity ||
-      !exchange(pipe.h, true, reply, count, deadline)) return 0;
-  *serverPid = pid;
+  auto failure = [deadline]() { return GetTickCount64() >= deadline ? kTimeout : kRejected; };
+  if (!exchange(pipe, false, &length, sizeof(length), deadline) ||
+      !exchange(pipe, false, request, length, deadline) ||
+      !exchange(pipe, true, &count, sizeof(count), deadline)) return failure();
+  if (!count || count > capacity) return kInvalidFrame;
+  if (!exchange(pipe, true, reply, count, deadline)) return failure();
   return static_cast<int>(count);
+}
+}
+
+extern "C" __declspec(dllexport) int LsuAirExchange(LPCWSTR exe, char* request, DWORD length,
+                                                    char* reply, DWORD capacity, DWORD* serverPid) {
+  *serverPid = 0;
+  DWORD session = 0;
+  if (!ProcessIdToSessionId(GetCurrentProcessId(), &session) || !length || length > 4096) return kInvalidFrame;
+  const std::wstring name = L"\\\\.\\pipe\\Airhandup.LocalSendUp.1." + std::to_wstring(session);
+  int error = kUnavailable;
+  Owned pipe{openBridge(name, GetTickCount64() + 450, &error)};
+  if (pipe.h == INVALID_HANDLE_VALUE) return error;
+  ULONG pid = 0;
+  if (!GetNamedPipeServerProcessId(pipe.h, &pid) || !trustedProcess(pid, exe)) return kUntrusted;
+  const int result = exchangeFrame(pipe.h, request, length, reply, capacity, GetTickCount64() + 2600);
+  if (result > 0) *serverPid = pid;
+  return result;
 }
 
 extern "C" __declspec(dllexport) int LsuAirLocalPath(LPCWSTR exe) {

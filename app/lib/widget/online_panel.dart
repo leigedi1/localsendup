@@ -1,266 +1,26 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/provider/device_info_provider.dart';
-import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/network/online_session.dart';
 import 'package:localsend_app/util/native/airhand.dart';
 import 'package:localsend_app/widget/transport_tile.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:path/path.dart' as p;
 import 'package:refena_flutter/refena_flutter.dart' hide ChangeNotifier;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-final _provider = Provider((ref) => _Online(ref));
+export 'package:localsend_app/provider/network/online_session.dart';
 
-const _resumeKey = 'up_online_resume';
-String _accountKey(int account) => sha256.convert(utf8.encode('localsendup-$account')).toString();
-
-Future<void> restoreOnline(Ref ref, SharedPreferences prefs) async {
-  final expected = prefs.getString(_resumeKey);
-  if (expected == null) return;
-  final service = ref.read(_provider);
-  if (service.busy || service._generation != 0) return;
-  final path = findAirhand();
-  if (path == null) return;
-  service._resume = expected;
-  await service.start('status', path, connectAfterLogin: true);
-}
-
-class _Online extends ChangeNotifier {
-  String? _resume;
-  Future<void> _remember(int? account) async {
-    final prefs = await SharedPreferences.getInstance();
-    if (account == null) {
-      await prefs.remove(_resumeKey);
-    } else if (enabled && _account == account) {
-      await prefs.setString(_resumeKey, _accountKey(account));
-    }
-  }
-
-  _Online(this.ref);
-  final Ref ref;
-  String? exe;
-  String? user;
-  int? _account;
-  int? _pid;
-
-  String? sendError(OnlinePeer selected, int generation) {
-    final path = exe;
-    final pid = _pid;
-    if (path == null || !airhandRunning(path, pid ?? 0)) return t.up.notRunning;
-    return enabled &&
-            generation == _generation &&
-            secure &&
-            pid != null &&
-            peers.any((p) => p.ready && p.device.port == selected.device.port && p.device.fingerprint == selected.device.fingerprint) &&
-            ownsTunnel(path, pid, selected.device.port)
-        ? null
-        : t.up.peerGone;
-  }
-
-  bool enabled = false;
-  bool _connectAfterLogin = false;
-  bool busy = false;
-  String? error;
-  String? _pending;
-  Timer? _timer;
-  Timer? _loginTimeout;
-  bool get signingIn => _loginTimeout?.isActive == true;
-  List<OnlinePeer> peers = [];
-  bool get secure {
-    final server = ref.read(serverProvider);
-    return server != null && server.https && server.web == null;
-  }
-
-  void stop({bool logout = false}) {
-    enabled = false;
-    _connectAfterLogin = false;
-    _loginTimeout?.cancel();
-    peers = [];
-    _pending = null;
-    error = null;
-    if (logout) {
-      _timer?.cancel();
-      user = null;
-      _account = null;
-      _pid = null;
-    }
-    notifyListeners();
-  }
-
-  Future<void> disconnect(bool logout) async {
-    stop(logout: logout);
-    if (exe != null) {
-      try {
-        await airhandRequest(exe!, {'action': logout ? 'disconnect' : 'stop'});
-      } catch (_) {}
-    }
-  }
-
-  int _misses = 0;
-  int _generation = 0;
-  Future<void> start(String action, String path, {required bool connectAfterLogin}) async {
-    if (busy) return;
-    final generation = ++_generation;
-    _connectAfterLogin = connectAfterLogin;
-    busy = true;
-    error = null;
-    notifyListeners();
-    exe = path;
-    _timer?.cancel();
-    _loginTimeout?.cancel();
-    if (action == 'login' || action == 'register') {
-      // Never activate a forgotten request when the user signs in much later.
-      _loginTimeout = Timer(const Duration(minutes: 3), () => cancel(true));
-    }
-    _loginShown = false;
-    _loginAction = action;
-    if (action != 'status') _resume = null;
-    _pending = action == 'login' || action == 'register' ? 'status' : action;
-    _misses = 0;
-    try {
-      if (action != 'status' && !airhandRunning(path)) {
-        await Process.start(path, [], workingDirectory: p.dirname(path), mode: ProcessStartMode.detached);
-      }
-      if (generation != _generation) return;
-      enabled = action == 'online';
-      if (enabled && _account != null) unawaited(_remember(_account));
-      _timer = Timer.periodic(const Duration(seconds: 2), (_) => unawaited(_poll()));
-    } catch (_) {
-      stop(logout: true);
-      error = t.up.update;
-    } finally {
-      busy = false;
-      notifyListeners();
-    }
-    if (_timer?.isActive == true) await _poll();
-  }
-
-  void cancel(bool logout) {
-    _generation++;
-    _resume = null;
-    unawaited(_remember(null));
-    unawaited(disconnect(logout));
-  }
-
-  bool _loginShown = false;
-  String _loginAction = 'login';
-  // Keep the account binding for a silent, same-account reconnect. Do not
-  // send a disconnect request to a replacement process.
-  void _lostProcess() {
-    _generation++;
-    _pid = null;
-    peers = [];
-    _connectAfterLogin = enabled;
-    enabled = false;
-    _pending = 'status';
-    error = t.up.notRunning;
-    notifyListeners();
-  }
-
-  bool _polling = false;
-  Future<void> _poll() async {
-    if (_polling || busy || exe == null) return;
-    _polling = true;
-    final generation = _generation;
-    try {
-      if (enabled && !secure) {
-        cancel(false);
-        error = t.up.requiresTls;
-        notifyListeners();
-        return;
-      }
-      if (_pid != null && !airhandRunning(exe!, _pid!)) {
-        _lostProcess();
-        return;
-      }
-      final me = ref.read(deviceFullInfoProvider);
-      final action = _pending ?? (enabled ? 'online' : 'status');
-      // UI actions are one-shot. A lost response must never reopen a login window.
-      if (action == 'login' || action == 'register') _pending = null;
-      final reply = await airhandRequest(exe!, {
-        'action': action,
-        if (enabled) ...{'port': me.port, 'name': me.alias, 'fingerprint': me.fingerprint.toUpperCase(), 'account': _account ?? 0},
-      });
-      if (generation != _generation) return;
-      if (reply == null) throw StateError('unavailable');
-      _pending = null;
-      _misses = 0;
-      error = null;
-      final id = reply.account;
-      final name = reply.username;
-      if (_pid != null && _pid != reply.pid) {
-        _lostProcess();
-        return;
-      }
-      _pid = reply.pid;
-      if (_resume != null) {
-        if (id <= 0 || _resume != _accountKey(id)) {
-          stop(logout: true);
-          unawaited(_remember(null));
-          _resume = null;
-          return;
-        }
-        _resume = null;
-      }
-      if (id > 0) {
-        if (_account != null && _account != id) {
-          _generation++;
-          stop(logout: true);
-          unawaited(_remember(null));
-          return;
-        }
-        _loginTimeout?.cancel();
-        _account = id;
-        user = name;
-        if (_connectAfterLogin && (reply.status == 'ready' || reply.status == 'online')) {
-          _connectAfterLogin = false;
-          if (secure) {
-            enabled = true;
-            unawaited(_remember(id));
-          } else {
-            error = t.up.requiresTls;
-          }
-        }
-      } else if (signingIn && action == 'status' && reply.status == 'login' && !_loginShown) {
-        _loginShown = true;
-        _pending = _loginAction;
-      } else if (_account != null && reply.status == 'login') {
-        _generation++;
-        stop(logout: true);
-        unawaited(_remember(null));
-        error = t.up.auth;
-      }
-      if (reply.status == 'error') error = t.up.failedAuth;
-      peers = enabled && id == _account && user != null ? reply.peers : [];
-      notifyListeners();
-    } catch (_) {
-      if (generation != _generation) return;
-      peers = [];
-      _misses++;
-      if (_misses >= 3 && (_misses == 3 || _misses % 5 == 0)) {
-        error = airhandRunning(exe!) ? t.up.update : t.up.notRunning;
-        if (!signingIn && _account == null && _resume == null) _timer?.cancel();
-      }
-      notifyListeners();
-    } finally {
-      _polling = false;
-    }
-  }
-}
-
-Future<void> _launch(BuildContext context, _Online service, String action, {bool connectAfterLogin = false}) async {
-  if (action == 'online' && !service.secure) {
+Future<void> _launch(BuildContext context, OnlineSession service, String action) async {
+  if (!service.secure()) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.up.requiresTls)));
     return;
   }
-  String? path = service.exe ?? findAirhand();
+  String? path = service.exe;
+  if (path == null || !isLocalCompanion(path)) path = findAirhand();
   if (path == null || !isLocalCompanion(path)) {
     final locate = await showDialog<bool>(
       context: context,
@@ -289,48 +49,59 @@ Future<void> _launch(BuildContext context, _Online service, String action, {bool
   }
   if (!context.mounted) return;
   if (!isLocalCompanion(path)) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.up.update)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.up.bridgeIdentity)));
     return;
   }
-  if (action == 'online' || connectAfterLogin) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.up.background)));
-  await service.start(action, path, connectAfterLogin: connectAfterLogin);
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.up.background)));
+  await service.start(action, path);
 }
 
-Future<void> _accountDialog(BuildContext context, _Online service) async {
+Future<void> _accountDialog(BuildContext context, OnlineSession service) async {
+  final waitingForAccount = service.user == null;
   final action = await showDialog<String>(
     context: context,
     builder: (ctx) => ListenableBuilder(
       listenable: service,
-      builder: (_, child) => AlertDialog(
-        icon: const Icon(Icons.account_circle_outlined, size: 36),
-        title: Text(service.user ?? t.up.account),
-        content: Text(
-          service.error ?? (service.user != null ? t.up.background : '${t.up.auth}\n\n${t.up.background}'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t.general.close)),
-          if (service.signingIn) TextButton(onPressed: () => Navigator.pop(ctx, 'disconnect'), child: Text(t.general.cancel)),
-          if (service.user != null) TextButton(onPressed: () => Navigator.pop(ctx, 'disconnect'), child: Text(t.up.signout)),
-          if (service.user == null) TextButton(onPressed: () => Navigator.pop(ctx, 'register'), child: Text(t.up.register)),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-              ctx,
-              service.user == null
-                  ? 'login'
-                  : service.enabled
-                  ? 'stop'
-                  : 'online',
-            ),
-            child: Text(
-              service.user == null
-                  ? t.up.login
-                  : service.enabled
-                  ? t.up.stop
-                  : t.up.connect,
-            ),
+      builder: (_, child) {
+        if (waitingForAccount && (service.enabled || service.publishing)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (ctx.mounted && (service.enabled || service.publishing) && ModalRoute.of(ctx)?.isCurrent == true) Navigator.pop(ctx);
+          });
+        }
+        return AlertDialog(
+          icon: const Icon(Icons.account_circle_outlined, size: 36),
+          title: Text(service.user ?? t.up.account),
+          content: Text(
+            service.error ?? (service.user != null ? t.up.background : '${t.up.auth}\n\n${t.up.background}'),
           ),
-        ],
-      ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t.general.close)),
+            if (service.signingIn) TextButton(onPressed: () => Navigator.pop(ctx, 'disconnect'), child: Text(t.general.cancel)),
+            if (service.user != null) TextButton(onPressed: () => Navigator.pop(ctx, 'disconnect'), child: Text(t.up.signout)),
+            if (service.user == null && !service.signingIn) TextButton(onPressed: () => Navigator.pop(ctx, 'register'), child: Text(t.up.register)),
+            if (!service.signingIn)
+              FilledButton(
+                onPressed: () => Navigator.pop(
+                  ctx,
+                  service.user == null
+                      ? 'login'
+                      : service.enabled
+                      ? 'stop'
+                      : 'online',
+                ),
+                child: Text(
+                  service.user == null
+                      ? t.up.login
+                      : service.enabled
+                      ? t.up.stop
+                      : service.error != null
+                      ? t.up.retryOnline
+                      : t.up.connect,
+                ),
+              ),
+          ],
+        );
+      },
     ),
   );
   if (!context.mounted || action == null) return;
@@ -338,23 +109,54 @@ Future<void> _accountDialog(BuildContext context, _Online service) async {
     service.cancel(action == 'disconnect');
     return;
   }
-  await _launch(context, service, action, connectAfterLogin: action != 'online');
+  await _launch(context, service, action);
+}
+
+Future<void> _openOnline(BuildContext context, OnlineSession service) async {
+  if (service.busy || (service.connecting && !service.signingIn)) return;
+  if (service.enabled || service.signingIn || service.error != null) {
+    await _accountDialog(context, service);
+    return;
+  }
+  if (service.user != null) {
+    await _launch(context, service, 'online');
+    return;
+  }
+  try {
+    if (Theme.of(context).platform == TargetPlatform.windows && Platform.isWindows) {
+      final path = service.exe ?? findAirhand();
+      if (path != null && isLocalCompanion(path) && service.running(path, 0)) {
+        await service.start('status', path);
+        if (!context.mounted || service.enabled || service.publishing) return;
+        if (service.connecting) {
+          await Future<void>.delayed(const Duration(milliseconds: 850));
+          if (!context.mounted || !service.connecting || service.publishing) return;
+          await service.refresh();
+          if (!context.mounted || service.enabled || service.publishing) return;
+        }
+      }
+    }
+    if (context.mounted) await _accountDialog(context, service);
+  } finally {
+    // Leaving during the initial check must not enable a later unrelated login.
+    if (service.unconfirmed) service.cancel(true);
+  }
 }
 
 class OnlinePanel extends StatelessWidget {
   const OnlinePanel();
   @override
   Widget build(BuildContext context) {
-    final service = context.ref.read(_provider);
+    final service = context.ref.read(onlineSessionProvider);
     return ListenableBuilder(
       listenable: service,
       builder: (_, child) {
         final detail =
             service.error ??
-            (service.signingIn
-                ? t.up.auth
-                : service.enabled
+            (service.enabled
                 ? (service.peers.isEmpty ? t.up.waiting : service.user ?? t.up.background)
+                : service.connecting
+                ? (service.user == null ? t.up.syncAccount : t.up.onlineStarting)
                 : 'Airhandup  ·  ${service.user ?? t.up.login}');
         return TransportTile(
           icon: service.error != null ? Icons.error_outline : Icons.public_rounded,
@@ -362,7 +164,7 @@ class OnlinePanel extends StatelessWidget {
           detail: detail,
           trailing: service.busy
               ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : service.signingIn || service.enabled
+              : service.signingIn || service.enabled || service.connecting || service.error != null
               ? IconButton(
                   visualDensity: VisualDensity.compact,
                   iconSize: 18,
@@ -371,9 +173,7 @@ class OnlinePanel extends StatelessWidget {
                   icon: const Icon(Icons.stop_circle_outlined),
                 )
               : null,
-          onTap: service.busy || service.signingIn
-              ? null
-              : () => service.user == null || service.enabled ? _accountDialog(context, service) : _launch(context, service, 'online'),
+          onTap: service.busy ? null : () => _openOnline(context, service),
         );
       },
     );
@@ -386,12 +186,37 @@ class OnlineDevices extends StatelessWidget {
   const OnlineDevices({required this.onDevice, this.empty});
   @override
   Widget build(BuildContext context) {
-    final service = context.ref.read(_provider);
+    final service = context.ref.read(onlineSessionProvider);
     final colors = Theme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: service,
       builder: (_, child) {
-        if (service.peers.isEmpty) return empty ?? const SizedBox.shrink();
+        if (service.peers.isEmpty) {
+          if (empty == null) return const SizedBox.shrink();
+          final message =
+              service.error ??
+              (service.enabled
+                  ? t.up.waiting
+                  : service.connecting
+                  ? (service.publishing ? t.up.onlineStarting : t.up.syncAccount)
+                  : null);
+          if (message == null) return empty!;
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(service.user == null ? t.up.online : '${t.up.online} · ${service.user}', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: service.error == null ? colors.onSurfaceVariant : colors.error),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        }
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -408,7 +233,7 @@ class OnlineDevices extends StatelessWidget {
                 ),
                 trailing: peer.ready ? const Icon(Icons.send_rounded) : null,
                 onTap: () {
-                  final generation = service._generation;
+                  final generation = service.generation;
                   String? validate() => service.sendError(peer, generation);
                   final error = validate();
                   if (error != null) {
@@ -417,7 +242,7 @@ class OnlineDevices extends StatelessWidget {
                         content: Text(!peer.ready && error == t.up.peerGone ? (peer.state == 'failed' ? t.up.unreachable : t.up.punching) : error),
                       ),
                     );
-                    unawaited(service._poll());
+                    unawaited(service.refresh());
                     return;
                   }
                   unawaited(onDevice(peer.device, validate));

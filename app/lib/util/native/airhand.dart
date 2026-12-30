@@ -65,7 +65,9 @@ AirhandReply? decodeAirhandReply(List<int> bytes, int pid, String own) {
         : status == 'login' || !RegExp(r'^[a-zA-Z0-9_.-]{1,32}$').hasMatch(user)) {
       return null;
     }
-    if (status != 'online' && rows.isNotEmpty) return null;
+    // A failed refresh can include previous rows. Recognize the failure but
+    // never expose a stale tunnel as a send target.
+    if (status != 'online' && status != 'error' && rows.isNotEmpty) return null;
     for (final row in rows) {
       if (row is! Map || row.length != 4 || !row.keys.every(const {'name', 'fingerprint', 'state', 'port'}.contains)) return null;
     }
@@ -76,8 +78,32 @@ AirhandReply? decodeAirhandReply(List<int> bytes, int pid, String own) {
   }
 }
 
-Future<AirhandReply?> airhandRequest(String exe, Map<String, Object> data) {
-  if (!validAirhandRequest(data)) return Future.value(null);
+enum BridgeFailure implements Exception {
+  unavailable,
+  denied,
+  untrusted,
+  timeout,
+  rejected,
+  invalidFrame,
+  busy,
+  invalidDevice,
+  internal
+  ;
+
+  static BridgeFailure native(int code) => switch (code) {
+    -1 => unavailable,
+    -2 => denied,
+    -3 => untrusted,
+    -4 => timeout,
+    -5 => rejected,
+    -6 => invalidFrame,
+    -7 => busy,
+    _ => internal,
+  };
+}
+
+Future<AirhandReply> airhandRequest(String exe, Map<String, Object> data) async {
+  if (!validAirhandRequest(data)) throw BridgeFailure.invalidDevice;
   return Isolate.run(
     () => using((arena) {
       final call = _lib.lookupFunction<_ExchangeNative, _Exchange>('LsuAirExchange');
@@ -86,8 +112,9 @@ Future<AirhandReply?> airhandRequest(String exe, Map<String, Object> data) {
       final pid = arena<Uint32>();
       try {
         final size = call(exe.toNativeUtf16(allocator: arena), request, request.length, buffer, 65536, pid);
-        if (size <= 0 || size > 65536) return null;
-        return decodeAirhandReply(buffer.asTypedList(size), pid.value, data['fingerprint'] as String? ?? '');
+        if (size <= 0) throw BridgeFailure.native(size);
+        if (size > 65536) throw BridgeFailure.invalidFrame;
+        return decodeAirhandReply(buffer.asTypedList(size), pid.value, data['fingerprint'] as String? ?? '') ?? (throw BridgeFailure.invalidFrame);
       } finally {
         buffer.asTypedList(65536).fillRange(0, 65536, 0);
       }
@@ -112,6 +139,9 @@ class OnlinePeer {
           continue;
         }
         if (!{'direct', 'punching', 'failed'}.contains(state) || (state == 'direct' ? port < 1024 || port > 65535 : port != 0)) continue;
+        // Newest records come first. A stale duplicate must never replace a live tunnel.
+        final previous = peers[fingerprint];
+        if (previous != null && (previous.ready || state != 'direct' && (previous.state == 'punching' || state == 'failed'))) continue;
         peers[fingerprint] = OnlinePeer(
           Device.empty.copyWith(
             ip: '127.0.0.1',

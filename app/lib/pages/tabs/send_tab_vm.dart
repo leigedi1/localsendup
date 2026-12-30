@@ -11,6 +11,7 @@ import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
+import 'package:localsend_app/provider/network/online_session.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/usb_provider.dart';
@@ -186,6 +187,7 @@ final sendTabVmProvider = ViewProvider((ref) {
             target: device,
             files: files,
             background: false,
+            onlineRoute: authorized == null ? null : ref.read(onlineSessionProvider).bindPeer(device.fingerprint),
           );
     },
     onTapDeviceMultiSend: (context, device) async {

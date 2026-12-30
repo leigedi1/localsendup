@@ -73,8 +73,8 @@ void main() {
           ),
         ),
       );
-      expect(find.text('localhandup'), findsOneWidget);
-      await tester.tap(find.text('localhandup'));
+      expect(find.text('localsendup'), findsOneWidget);
+      await tester.tap(find.text('localsendup'));
       await tester.pumpAndSettle();
       expect(find.text('up'), findsOneWidget);
       for (final title in [

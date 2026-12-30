@@ -203,6 +203,45 @@ class Translations$up$en {
   /// en: 'Advanced network'
   String get moreNetwork => 'Advanced network';
 
+  /// en: 'Checking your Airhandup session…'
+  String get syncAccount => 'Checking your Airhandup session…';
+
+  /// en: 'Connecting to your other devices…'
+  String get onlineStarting => 'Connecting to your other devices…';
+
+  /// en: 'Local connection unavailable. Open Airhandup and check both installations.'
+  String get bridgePipe => 'Local connection unavailable. Open Airhandup and check both installations.';
+
+  /// en: 'Access denied. Run both apps as the same Windows user with matching privileges.'
+  String get bridgeDenied => 'Access denied. Run both apps as the same Windows user with matching privileges.';
+
+  /// en: 'Cannot verify the Airhandup process. Check its installation.'
+  String get bridgeIdentity => 'Cannot verify the Airhandup process. Check its installation.';
+
+  /// en: 'Airhandup closed the connection. Run the installed copy of localsendup and check both versions.'
+  String get bridgeRejected => 'Airhandup closed the connection. Run the installed copy of localsendup and check both versions.';
+
+  /// en: 'Airhandup is busy. Retrying…'
+  String get bridgeSlow => 'Airhandup is busy. Retrying…';
+
+  /// en: 'Incompatible local response from Airhandup. Check both versions.'
+  String get bridgeReply => 'Incompatible local response from Airhandup. Check both versions.';
+
+  /// en: 'Cannot announce this device. Check the name, listening port and HTTPS settings.'
+  String get invalidDevice => 'Cannot announce this device. Check the name, listening port and HTTPS settings.';
+
+  /// en: 'Airhandup account changed. Enable online transfers again.'
+  String get accountChanged => 'Airhandup account changed. Enable online transfers again.';
+
+  /// en: 'Local connection failed to initialize. Please retry.'
+  String get bridgeInternal => 'Local connection failed to initialize. Please retry.';
+
+  /// en: 'Signed in. Device discovery is unavailable. Retrying.'
+  String get onlineFileService => 'Signed in. Device discovery is unavailable. Retrying.';
+
+  /// en: 'Reconnect'
+  String get retryOnline => 'Reconnect';
+
   /// en: 'Airhandup is not running. Start it to continue.'
   String get notRunning => 'Airhandup is not running. Start it to continue.';
 
@@ -257,9 +296,6 @@ class Translations$up$en {
 
   /// en: 'Keep Airhandup running and enable online transfers on both computers.'
   String get background => 'Keep Airhandup running and enable online transfers on both computers.';
-
-  /// en: 'Airhandup did not respond. Check that it is running and supports direct file transfer.'
-  String get update => 'Airhandup did not respond. Check that it is running and supports direct file transfer.';
 
   /// en: 'Enable receiving and HTTPS, and stop web sharing first.'
   String get requiresTls => 'Enable receiving and HTTPS, and stop web sharing first.';

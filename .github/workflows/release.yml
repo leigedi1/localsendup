@@ -84,6 +84,8 @@ jobs:
         run: |
           VERSION=$(sed -n 's/^version: \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' app/pubspec.yaml)
           echo "version=$VERSION" >> $GITHUB_OUTPUT
+          RELEASE=$(sed -n 's/^version: \([^+ ]*\).*/\1/p' app/pubspec.yaml)
+          echo "release=$RELEASE" >> $GITHUB_OUTPUT
 
       - name: Draft release
         id: draft_release
@@ -91,8 +93,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag: v${{ steps.get_version.outputs.version }}
-          name: v${{ steps.get_version.outputs.version }}
+          tag: v${{ steps.get_version.outputs.release }}
+          name: v${{ steps.get_version.outputs.release }}
 
       # APK
       - name: Download apk file
@@ -327,7 +329,7 @@ jobs:
         with:
           upload_url: ${{ steps.draft_release.outputs.upload_url }}
           asset_path: result.exe
-          asset_name: LocalSend-${{ steps.get_version.outputs.version }}-windows-x86-64.exe
+          asset_name: localsendup-${{ steps.get_version.outputs.release }}-windows-x64-setup.exe
           asset_content_type: application/vnd.microsoft.portable-executable
 
       # LINUX CLI (x86_64)

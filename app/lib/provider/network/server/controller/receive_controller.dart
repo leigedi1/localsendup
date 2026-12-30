@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
+import 'package:localsend_app/provider/network/online_session.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/network/server/server_utils.dart';
@@ -47,6 +49,7 @@ final _logger = Logger('ReceiveController');
 /// the events handled here.
 class ReceiveController {
   final ServerUtils server;
+  Device? Function()? _senderRoute;
 
   ReceiveController(this.server);
 
@@ -87,6 +90,9 @@ class ReceiveController {
     // self-reported one). It is null for an anonymous sender (e.g. a browser on the
     // receive-via-link page), which must never be treated as a favorite.
     final senderFingerprint = event.senderFingerprint;
+    // The forwarder connects from loopback. The announced port belongs to
+    // the remote PC, so the reverse request must use its local proxy instead.
+    _senderRoute = Platform.isWindows && event.ip == '127.0.0.1' ? server.ref.read(onlineSessionProvider).bindPeer(senderFingerprint ?? '') : null;
     final senderFavorite = senderFingerprint == null
         ? null
         : server.ref.read(favoritesProvider).firstWhereOrNull((e) => e.fingerprint == senderFingerprint);
@@ -657,12 +663,19 @@ class ReceiveController {
     server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerCancelSessionAction(sessionId: session.sessionId));
 
     // notify sender
-    final target = session.sender;
+    final route = _senderRoute;
+    closeSession();
     try {
-      server.ref
+      var target = route == null ? session.sender : route();
+      if (route != null && target == null) {
+        // A fast accept/cancel can precede our first direct-peer heartbeat.
+        await server.ref.read(onlineSessionProvider).refresh();
+        target = route();
+      }
+      if (target == null) return;
+      await server.ref
           .read(httpProvider)
           .pinnedTo(target.fingerprint)
-          // ignore: unawaited_futures
           .cancel(
             protocol: target.getProtocolType(),
             ip: target.ip!,
@@ -672,11 +685,10 @@ class ReceiveController {
     } catch (e) {
       _logger.warning('Failed to notify sender', e);
     }
-
-    closeSession();
   }
 
   void closeSession() {
+    _senderRoute = null;
     final sessionId = server.getStateOrNull()?.session?.sessionId;
     if (sessionId == null) {
       return;

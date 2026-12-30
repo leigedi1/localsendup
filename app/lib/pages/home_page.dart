@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:localsend_app/config/brand.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
@@ -303,7 +304,7 @@ class RailBrand extends StatelessWidget {
               width: expanded ? 134 : 44,
               child: Center(
                 child: Text(
-                  expanded ? 'localhandup' : 'up',
+                  expanded ? appDisplayName : 'up',
                   style: TextStyle(fontSize: expanded ? 18 : 22, fontWeight: FontWeight.w800, letterSpacing: -.7, color: colors.surface),
                 ),
               ),
