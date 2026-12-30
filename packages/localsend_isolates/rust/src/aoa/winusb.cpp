@@ -120,6 +120,7 @@ bool control(Device& d, UCHAR request, USHORT index, unsigned char* data, USHORT
 bool negotiate(Device& d) {
   unsigned char version[2] = {};
   if (!control(d, 51, 0, version, 2) || version[0] == 0 || version[1] != 0) return false;
+  Sleep(15);
   // WinUSB probes the control-transfer buffer for write access even for
   // outbound vendor requests. String literals can fail with ERROR_NOACCESS.
   char fields[][64] = {"localsendup", "localsendup USB", "Encrypted file transfer",
@@ -128,6 +129,7 @@ bool negotiate(Device& d) {
     auto data = reinterpret_cast<unsigned char*>(fields[i]);
     if (!control(d, 52, i, data, static_cast<USHORT>(strlen(fields[i]) + 1))) return false;
   }
+  Sleep(15);
   return control(d, 53, 0, nullptr, 0);
 }
 }  // namespace
@@ -188,5 +190,15 @@ extern "C" int lsu_read(Device* d, unsigned char* data, ULONG capacity) {
 extern "C" int lsu_write(Device* d, const unsigned char* data, ULONG size) {
   ULONG n = 0;
   return WinUsb_WritePipe(d->usb, d->out, const_cast<unsigned char*>(data), size, &n, nullptr) && n == size ? 1 : 0;
+}
+extern "C" void lsu_abort(Device* d) {
+  if (!d) return;
+  if (d->usb) {
+    if (d->in) WinUsb_AbortPipe(d->usb, d->in);
+    if (d->out) WinUsb_AbortPipe(d->usb, d->out);
+  }
+  if (d->file != INVALID_HANDLE_VALUE) {
+    CancelIoEx(d->file, nullptr);
+  }
 }
 extern "C" void lsu_release(Device* d) { delete d; }

@@ -97,9 +97,27 @@ class AoaMonitor {
   DateTime? _switched;
   static const _saved = 'aoa_auto_device_v1';
   AoaMonitor(this.ref);
+  void _stopNative() {
+    try {
+      _library().lookupFunction<Void Function(), void Function()>('lsu_aoa_stop')();
+    } catch (_) {}
+  }
+
   void start() {
     _disposed = false;
     _timer?.cancel();
+    if (Platform.isAndroid) {
+      setUsbAccessoryEventHandler((event) {
+        if (_disposed) return;
+        if (event == 'detached') {
+          _stopNative();
+          _failures = 0;
+          _probingPort = 0;
+          _publish(0, 0);
+        }
+        unawaited(refresh());
+      });
+    }
     unawaited(refresh());
     _timer = Timer.periodic(const Duration(seconds: 2), (_) => unawaited(refresh()));
   }
@@ -107,9 +125,8 @@ class AoaMonitor {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
-    try {
-      _library().lookupFunction<Void Function(), void Function()>('lsu_aoa_stop')();
-    } catch (_) {}
+    if (Platform.isAndroid) setUsbAccessoryEventHandler(null);
+    _stopNative();
   }
 
   void _publish(int status, int key, [Device? peer]) {
@@ -132,27 +149,43 @@ class AoaMonitor {
       final prev = ref.read(aoaProvider);
       var (status, key) = Platform.isWindows ? await _scanWindows(0) : _scan(-1, 0);
       if (_disposed) return;
-      if (Platform.isAndroid && status == 0) {
-        final fd = await openUsbAccessory(ask: approve);
-        if (fd >= 0) {
-          (status, key) = _scan(fd, 0);
-        } else if (fd != -1) {
-          status = fd;
+      if (Platform.isAndroid) {
+        if (status > 0 && !await isUsbAccessoryAttached()) {
+          _stopNative();
+          status = 0;
+        }
+        if (status == 0) {
+          final fd = await openUsbAccessory(ask: approve);
+          if (fd >= 0) {
+            (status, key) = _scan(fd, 0);
+          } else if (fd != -1) {
+            status = fd;
+          }
+        }
+      }
+      if (Platform.isWindows) {
+        if (prev.peer != null && status <= 0) {
+          _attempted = 0;
+          _switched = null;
+          _pending = 0;
+        }
+        if (approve) {
+          _switched = null;
+          _attempted = 0;
         }
       }
       if (Platform.isWindows && status == -1 && key > 0) {
         final prefs = await SharedPreferences.getInstance();
         if (_disposed) return;
         final switching = _switched != null && DateTime.now().difference(_switched!) < const Duration(seconds: 12);
-        if (switching && prev.status == -4) {
+        if (switching && prev.status == -4 && !approve) {
           _publish(-4, 0);
           return;
         }
         if (_switched != null && !switching) {
           _switched = null;
-          _attempted = 0;
         }
-        if ((approve && key == prev.candidate) || (_attempted != key && prefs.getInt(_saved) == key)) {
+        if (approve || (_attempted != key && prefs.getInt(_saved) == key)) {
           _attempted = key;
           _pending = key;
           (status, key) = await _scanWindows(key);
@@ -170,6 +203,7 @@ class AoaMonitor {
           _publish(-4, 0);
           return;
         }
+        _switched = null;
         _attempted = 0;
         _pending = 0;
       }
@@ -180,6 +214,7 @@ class AoaMonitor {
         _publish(status, status == -4 ? 0 : key);
         return;
       }
+      _switched = null;
       if (prev.peer?.port == status) return;
       if (_probingPort != status) {
         _probingPort = status;

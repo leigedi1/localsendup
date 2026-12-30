@@ -25,6 +25,7 @@ mod platform {
         ) -> i32;
         fn lsu_read(handle: *mut c_void, data: *mut u8, capacity: u32) -> i32;
         fn lsu_write(handle: *mut c_void, data: *const u8, size: u32) -> i32;
+        fn lsu_abort(handle: *mut c_void);
         fn lsu_release(handle: *mut c_void);
     }
     pub struct Port(*mut c_void);
@@ -57,6 +58,9 @@ mod platform {
         }
         pub fn write(&self, b: &[u8]) -> bool {
             unsafe { lsu_write(self.0, b.as_ptr(), b.len() as u32) == 1 }
+        }
+        pub fn abort(&self) {
+            unsafe { lsu_abort(self.0) }
         }
     }
 }
@@ -98,6 +102,7 @@ mod platform {
                 libc::write(self.0.as_raw_fd(), b.as_ptr().cast(), b.len()) == b.len() as isize
             }
         }
+        pub fn abort(&self) {}
     }
 }
 pub use platform::*;

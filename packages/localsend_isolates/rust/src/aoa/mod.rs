@@ -36,6 +36,12 @@ pub extern "C" fn lsu_aoa_poll(fd: i32, approved: i64) -> i32 {
     #[cfg(target_os = "android")]
     let opened = io::open(fd, approved); // consume even if a duplicate arrives
     let mut link = LINK.lock().unwrap();
+    #[cfg(target_os = "android")]
+    if fd >= 0 {
+        if let Some((_, old_stop)) = link.take() {
+            old_stop.cancel();
+        }
+    }
     if let Some((port, stop)) = link.as_ref() {
         if !stop.is_cancelled() {
             return port.load(Ordering::Acquire);
@@ -84,10 +90,11 @@ pub extern "C" fn lsu_aoa_poll(fd: i32, approved: i64) -> i32 {
                     }
                     cancel.cancel();
                 });
+                let writer = device.clone();
                 let cancel = stop.clone();
                 std::thread::spawn(move || {
                     while let Some(b) = wire_rx.blocking_recv() {
-                        if cancel.is_cancelled() || !device.write(&b) {
+                        if cancel.is_cancelled() || !writer.write(&b) {
                             break;
                         }
                     }
@@ -99,6 +106,7 @@ pub extern "C" fn lsu_aoa_poll(fd: i32, approved: i64) -> i32 {
                     _=service.stopped()=>{},
                     _=run(listener,cfg!(windows),&mut raw_rx,wire_tx,service.clone())=>{}
                 }
+                device.abort();
             });
         }
         stop.cancel();

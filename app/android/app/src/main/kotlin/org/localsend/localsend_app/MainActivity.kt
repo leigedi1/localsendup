@@ -4,9 +4,11 @@ import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.hardware.usb.UsbManager
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.media.MediaScannerConnection
@@ -49,17 +51,27 @@ class MainActivity : FlutterActivity() {
     private val pendingShareIntents = mutableListOf<Intent>()
     private var shareIntentReady = false
     private var lastRequestedAccessory: String? = null
+    private var mainChannel: MethodChannel? = null
+    private var usbReceiver: BroadcastReceiver? = null
     private lateinit var onlineAccount: OnlineAccount
 
     override fun onNewIntent(intent: Intent) {
         if (intent.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED) {
             lastRequestedAccessory = null
+            runOnUiThread { mainChannel?.invokeMethod("usbAccessoryEvent", "attached") }
         }
         if (!shareIntentReady && (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE)) {
             pendingShareIntents.add(intent)
             return
         }
         super.onNewIntent(intent)
+    }
+
+    override fun onDestroy() {
+        usbReceiver?.let { runCatching { unregisterReceiver(it) } }
+        usbReceiver = null
+        mainChannel = null
+        super.onDestroy()
     }
 
     private fun onShareIntentReady() {
@@ -122,11 +134,52 @@ class MainActivity : FlutterActivity() {
         runCatching { android.system.Os.setenv("LSU_PRIVATE_CACHE", cacheDir.absolutePath, true) }
         super.configureFlutterEngine(flutterEngine)
         onlineAccount = OnlineAccount(this)
-        MethodChannel(
+        val channel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
-        ).setMethodCallHandler { call, result ->
+        )
+        mainChannel = channel
+        usbReceiver?.let { runCatching { unregisterReceiver(it) } }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    UsbManager.ACTION_USB_ACCESSORY_DETACHED -> {
+                        lastRequestedAccessory = null
+                        runOnUiThread { mainChannel?.invokeMethod("usbAccessoryEvent", "detached") }
+                    }
+                    UsbManager.ACTION_USB_ACCESSORY_ATTACHED -> {
+                        lastRequestedAccessory = null
+                        runOnUiThread { mainChannel?.invokeMethod("usbAccessoryEvent", "attached") }
+                    }
+                    "$packageName.USB_ACCESS" -> {
+                        val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                        if (granted) {
+                            runOnUiThread { mainChannel?.invokeMethod("usbAccessoryEvent", "permission") }
+                        }
+                    }
+                }
+            }
+        }
+        usbReceiver = receiver
+        val filter = IntentFilter().apply {
+            addAction(UsbManager.ACTION_USB_ACCESSORY_DETACHED)
+            addAction(UsbManager.ACTION_USB_ACCESSORY_ATTACHED)
+            addAction("$packageName.USB_ACCESS")
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(receiver, filter)
+        }
+        channel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "isAccessoryAttached" -> {
+                    val usb = getSystemService(Context.USB_SERVICE) as? UsbManager
+                    val attached = usb?.accessoryList?.any {
+                        it.manufacturer == "localsendup" && it.model == "localsendup USB" && it.version == "1.0"
+                    } == true
+                    result.success(attached)
+                }
                 "onlineStatus" -> onlineAccount.runAsync(
                     { onlineAccount.status() },
                     { v -> runOnUiThread { result.success(v) } },

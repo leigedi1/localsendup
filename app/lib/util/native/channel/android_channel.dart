@@ -9,6 +9,26 @@ final _logger = Logger('AndroidSaf');
 
 Future<int> openUsbAccessory({required bool ask}) async => await _methodChannel.invokeMethod<int>('openAccessory', {'ask': ask}) ?? -1;
 
+Future<bool> isUsbAccessoryAttached() async {
+  try {
+    return await _methodChannel.invokeMethod<bool>('isAccessoryAttached') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
+void setUsbAccessoryEventHandler(void Function(String event)? handler) {
+  if (handler == null) {
+    _methodChannel.setMethodCallHandler(null);
+    return;
+  }
+  _methodChannel.setMethodCallHandler((call) async {
+    if (call.method == 'usbAccessoryEvent' && call.arguments is String) {
+      handler(call.arguments as String);
+    }
+  });
+}
+
 Future<bool> openTransferSettings({required bool usb}) async {
   try {
     return await _methodChannel.invokeMethod<bool>('openTransferSettings', {'usb': usb}) ?? false;
