@@ -44,6 +44,52 @@ struct Device {
     return content->Properties(&props);
   }
 
+  HRESULT createFolder(LPCWSTR parent, LPCWSTR name) {
+    ComPtr<IPortableDeviceValues> values;
+    CHECK(CoCreateInstance(CLSID_PortableDeviceValues, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&values)));
+    CHECK(values->SetStringValue(WPD_OBJECT_PARENT_ID, parent));
+    CHECK(values->SetStringValue(WPD_OBJECT_NAME, name));
+    CHECK(values->SetStringValue(WPD_OBJECT_ORIGINAL_FILE_NAME, name));
+    CHECK(values->SetGuidValue(WPD_OBJECT_CONTENT_TYPE, WPD_CONTENT_TYPE_FOLDER));
+    CHECK(values->SetGuidValue(WPD_OBJECT_FORMAT, WPD_OBJECT_FORMAT_PROPERTIES_ONLY));
+    Text created;
+    return content->CreateObjectWithPropertiesOnly(values.Get(), &created.value);
+  }
+
+  HRESULT deleteEmptyFolder(LPCWSTR parent, LPCWSTR name, LPCWSTR id) {
+    // Object IDs may be reused after reconnecting. Verify the target again on
+    // the open device before deleting, and never request recursive deletion.
+    ComPtr<IPortableDeviceKeyCollection> keys;
+    CHECK(CoCreateInstance(CLSID_PortableDeviceKeyCollection, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&keys)));
+    for (auto key : {WPD_OBJECT_PARENT_ID, WPD_OBJECT_NAME, WPD_OBJECT_ORIGINAL_FILE_NAME, WPD_OBJECT_CONTENT_TYPE})
+      CHECK(keys->Add(key));
+    ComPtr<IPortableDeviceValues> data;
+    CHECK(props->GetValues(id, keys.Get(), &data));
+    GUID type{};
+    Text actualParent, actualName;
+    CHECK(data->GetGuidValue(WPD_OBJECT_CONTENT_TYPE, &type));
+    CHECK(data->GetStringValue(WPD_OBJECT_PARENT_ID, &actualParent.value));
+    if (FAILED(data->GetStringValue(WPD_OBJECT_ORIGINAL_FILE_NAME, &actualName.value)))
+      CHECK(data->GetStringValue(WPD_OBJECT_NAME, &actualName.value));
+    if (type != WPD_CONTENT_TYPE_FOLDER || !actualParent.value || !actualName.value ||
+        wcscmp(parent, actualParent.value) || wcscmp(name, actualName.value)) return E_ACCESSDENIED;
+    ComPtr<IEnumPortableDeviceObjectIDs> children;
+    CHECK(content->EnumObjects(0, id, nullptr, &children));
+    Text child;
+    DWORD count = 0;
+    CHECK(children->Next(1, &child.value, &count));
+    if (count) return HRESULT_FROM_WIN32(ERROR_DIR_NOT_EMPTY);
+    children.Reset();
+    ComPtr<IPortableDevicePropVariantCollection> targets;
+    CHECK(CoCreateInstance(CLSID_PortableDevicePropVariantCollection, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&targets)));
+    PROPVARIANT value{};
+    value.vt = VT_LPWSTR;
+    value.pwszVal = const_cast<PWSTR>(id);
+    CHECK(targets->Add(&value));
+    const HRESULT result = content->Delete(PORTABLE_DEVICE_DELETE_NO_RECURSION, targets.Get(), nullptr);
+    return result == S_FALSE ? E_FAIL : result;
+  }
+
   HRESULT list(LPCWSTR parent,Row row) {
     ComPtr<IEnumPortableDeviceObjectIDs> cursor;
     CHECK(content->EnumObjects(0,parent,nullptr,&cursor));
@@ -182,6 +228,17 @@ extern "C" __declspec(dllexport) HRESULT LsuMtpList(LPCWSTR id,LPCWSTR parent,Ro
   CHECK(dev.open(id,false));
   return dev.list(*parent ? parent : WPD_DEVICE_OBJECT_ID,row);
 }
+extern "C" __declspec(dllexport) HRESULT LsuMtpFolder(LPCWSTR id, LPCWSTR parent, LPCWSTR name, LPCWSTR deleteId) {
+  if (!id || !*id || !parent || !*parent || !wcscmp(parent, WPD_DEVICE_OBJECT_ID) ||
+      !name || !*name || wcspbrk(name, L"\\/:<>\"|?*") || !wcscmp(name, L".") || !wcscmp(name, L"..") ||
+      (deleteId && (!*deleteId || !wcscmp(deleteId, parent)))) return E_INVALIDARG;
+  Apartment com;
+  CHECK(com.result);
+  Device dev;
+  CHECK(dev.open(id, true));
+  return deleteId ? dev.deleteEmptyFolder(parent, name, deleteId) : dev.createFolder(parent, name);
+}
+
 struct FileJob { LPCWSTR object; LPCWSTR path; LPCWSTR name; UINT64 size; };
 using Notify = void (*)(UINT32,UINT64,UINT64);
 extern "C" __declspec(dllexport) HRESULT LsuMtpBatch(LPCWSTR id,const FileJob* jobs,UINT32 count,

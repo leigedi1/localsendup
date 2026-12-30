@@ -1,6 +1,6 @@
 # localsendup Windows 开发说明
 
-基于上游提交 `0ec50e58`，沿用 1.19.2 的传输协议、平台通道和许可证。Windows 0.0.2-beta.3 安装包使用独立的 Inno Setup 应用标识，默认在 %APPDATA%\localsendup 保存配置。与上游版本共用默认端口，不建议同时运行。其他平台沿用原项目的包标识。关于页面保留上游开源归属。开发版已移除捐赠入口，隐私说明随应用提供。
+基于上游提交 `0ec50e58`，沿用 1.19.2 的传输协议、平台通道和许可证。Windows 0.0.2-beta.4 安装包使用独立的 Inno Setup 应用标识，默认在 %APPDATA%\localsendup 保存配置。与上游版本共用默认端口，不建议同时运行。其他平台沿用原项目的包标识。关于页面保留上游开源归属。开发版已移除捐赠入口，隐私说明随应用提供。
 
 ## 当前 Windows 开发版
 
@@ -45,7 +45,7 @@ cargo test --locked -p localsend --features full -p localsend-cli
 
 首次获取依赖时，如果 Flutter 已输出 `Got dependencies!`，随后仅报 `Building with plugins requires symlink support`，且已生成 `app/.flutter-plugins-dependencies`，可以直接运行上述本地构建脚本创建目录联接。
 
-## Windows 0.0.2-beta.3 安装包
+## Windows 0.0.2-beta.4 安装包
 
 构建 Release 后，使用 Inno Setup 6 运行以下命令。输出位于仓库根目录的 `test` 目录中。
 
@@ -79,6 +79,6 @@ node support/scripts/generate_icons.cjs
 
 ## 发布更新
 
-1. 同步修改客户端版本、构建号和安装器版本。首个 Windows 测试版 `0.0.1+1` 按 `0.0.1-beta` 比较。后续预发布版本使用语义化版本，如 `0.0.2-beta.3`，并核对安装后客户端读取的版本。
-2. 完成构建和验证后，在 [Releases](https://github.com/leigedi1/localsendup/releases) 创建相应的版本。建议正式版使用 `v0.0.2`，测试版使用 `v0.0.2-beta.3` 并勾选预发布。上传匹配的安装包和 SHA-256 校验文件后再发布。
+1. 同步修改客户端版本、构建号和安装器版本。首个 Windows 测试版 `0.0.1+1` 按 `0.0.1-beta` 比较。后续预发布版本使用语义化版本，如 `0.0.2-beta.4`，并核对安装后客户端读取的版本。
+2. 完成构建和验证后，在 [Releases](https://github.com/leigedi1/localsendup/releases) 创建相应的版本。建议正式版使用 `v0.0.2`，测试版使用 `v0.0.2-beta.4` 并勾选预发布。上传匹配的安装包和 SHA-256 校验文件后再发布。
 3. 在应用的关于页点击检查更新。应用会从最近 100 个公开发布项中按版本号选择适用版本。草稿、无效标签和旧版本不会提示更新。发现新版后，点击「下载更新」可在应用内下载并核对 SHA-256。请先结束正在进行的传输，再点击「立即安装」。安装包文件名须为 `localsendup-<版本号>-windows-x64-setup.exe`，不含标签前缀 v。需要 GitHub 返回安装包的字节数和 SHA-256 摘要。

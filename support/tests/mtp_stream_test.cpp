@@ -4,6 +4,10 @@
 #define EXPECT(expr) do { if (!(expr)) { std::printf("Failed at line %d\n", __LINE__); return 1; } } while (0)
 
 int main() {
+  EXPECT(LsuMtpFolder(L"device", L"folder", L"..", nullptr) == E_INVALIDARG);
+  EXPECT(LsuMtpFolder(L"device", L"folder", L"sub\\folder", nullptr) == E_INVALIDARG);
+  EXPECT(LsuMtpFolder(L"device", WPD_DEVICE_OBJECT_ID, L"storage", L"id") == E_INVALIDARG);
+  EXPECT(LsuMtpFolder(L"device", L"folder", L"same", L"folder") == E_INVALIDARG);
   Apartment com;
   EXPECT(SUCCEEDED(com.result));
   ComPtr<IStream> stream;

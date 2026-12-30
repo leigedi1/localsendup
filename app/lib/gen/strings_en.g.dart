@@ -142,6 +142,30 @@ class Translations$up$en {
   /// en: 'Selected local files will be saved in this folder. Send other content over the network.'
   String get mtpFiles => 'Selected local files will be saved in this folder. Send other content over the network.';
 
+  /// en: 'New folder'
+  String get mtpCreate => 'New folder';
+
+  /// en: 'Folder name'
+  String get mtpFolderName => 'Folder name';
+
+  /// en: 'Invalid name or name already in use'
+  String get mtpInvalid => 'Invalid name or name already in use';
+
+  /// en: 'Delete empty folder'
+  String get mtpDelete => 'Delete empty folder';
+
+  /// en: 'Only empty folders can be deleted.'
+  String get mtpEmptyOnly => 'Only empty folders can be deleted.';
+
+  /// en: 'Folder operation failed. Check the name and device permissions.'
+  String get mtpFolderError => 'Folder operation failed. Check the name and device permissions.';
+
+  /// en: 'The previous folder is unavailable. Choose another folder.'
+  String get mtpMissing => 'The previous folder is unavailable. Choose another folder.';
+
+  /// en: 'Waiting for the phone. Unlock it and check USB access. If it still does not respond, reconnect and select File transfer.'
+  String get mtpWaiting => 'Waiting for the phone. Unlock it and check USB access. If it still does not respond, reconnect and select File transfer.';
+
   /// en: 'Choose files from PC'
   String get mtpPick => 'Choose files from PC';
 
@@ -154,9 +178,9 @@ class Translations$up$en {
   /// en: 'LAN and USB'
   String get privacyLocal => 'LAN and USB';
 
-  /// en: 'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account.'
+  /// en: 'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account. The last successful transfer location is saved locally for each device.'
   String get privacyDetails =>
-      'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account.';
+      'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account. The last successful transfer location is saved locally for each device.';
 
   /// en: 'Airhandup handles sign-up, authentication and pairing for optional online transfers. localsendup does not store passwords or session tokens. Airhandup temporarily processes device names, addresses, certificate fingerprints and presence to connect devices on your account. Its relay observes the public address. Files are not relayed when direct connection fails. A local account digest lets the app resume online transfers only for the same account.'
   String get privacyAccount =>

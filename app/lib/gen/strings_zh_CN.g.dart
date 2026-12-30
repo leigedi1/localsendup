@@ -147,6 +147,22 @@ class _Translations$up$zh_CN extends Translations$up$en {
   @override
   String get mtpFiles => '将发送已选的本地文件，其他内容请通过网络发送。文件会保存到当前目录。';
   @override
+  String get mtpCreate => '新建文件夹';
+  @override
+  String get mtpFolderName => '文件夹名称';
+  @override
+  String get mtpInvalid => '名称无效或已存在';
+  @override
+  String get mtpDelete => '删除空文件夹';
+  @override
+  String get mtpEmptyOnly => '仅可删除空文件夹。';
+  @override
+  String get mtpFolderError => '文件夹操作失败，请检查名称和手机权限。';
+  @override
+  String get mtpMissing => '上次使用的目录不可用，请重新选择。';
+  @override
+  String get mtpWaiting => '正在等待手机响应。请解锁手机并检查 USB 授权。如长时间无响应，请重新连接并选择「文件传输」。';
+  @override
   String get mtpPick => '从电脑选择文件';
   @override
   String get remaining => '预计剩余';
@@ -155,7 +171,8 @@ class _Translations$up$zh_CN extends Translations$up$en {
   @override
   String get privacyLocal => '局域网与 USB';
   @override
-  String get privacyDetails => '局域网发现会向同一网络广播设备名、型号、地址和设备标识。文件由你选择并直接传给接收方。USB 网络使用相同的传输协议。MTP 通过 Windows 访问你授权的便携设备，按需读取文件列表和选定文件，无需账户。';
+  String get privacyDetails =>
+      '局域网发现会向同一网络广播设备名、型号、地址和设备标识。文件由你选择并直接传给接收方。USB 网络使用相同的传输协议。MTP 通过 Windows 访问你授权的便携设备，按需读取文件列表和选定文件，无需账户。上次成功传输的目录按设备保存在本机。';
   @override
   String get privacyAccount =>
       '选择在线传输时，Airhandup 负责注册、认证和设备配对。localsendup 不保存账户密码或登录令牌。Airhandup 账户服务会暂存设备名、连接地址、证书指纹及在线状态，帮助同一账户的设备直连。中转服务用于获取公网地址。直连失败时不会经服务器转发文件。本机保存用于匹配上次账户的摘要，仅在同一账户下恢复已开启的在线传输。';

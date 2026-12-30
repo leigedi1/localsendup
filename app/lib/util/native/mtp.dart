@@ -87,6 +87,22 @@ class MtpError implements Exception {
   }
 });
 
+// Keep the isolate closure outside copy(). A closure created alongside the
+// ReceivePort listener can share its context and capture a page (and timers).
+Future<(int, int)> _runTransfer(List<MtpJob> jobs, int address, SendPort port) => Isolate.run(() => _transfer(jobs, address, port));
+
+typedef _FolderNative = Int32 Function(Pointer<Utf16>, Pointer<Utf16>, Pointer<Utf16>, Pointer<Utf16>);
+typedef _FolderDart = int Function(Pointer<Utf16>, Pointer<Utf16>, Pointer<Utf16>, Pointer<Utf16>);
+
+Future<void> mtpFolder(String device, String parent, String name, String? deleteId) => Isolate.run(
+  () => using((arena) {
+    final change = _library.lookupFunction<_FolderNative, _FolderDart>('LsuMtpFolder');
+    Pointer<Utf16> text(String s) => s.toNativeUtf16(allocator: arena);
+    final result = change(text(device), text(parent), text(name), deleteId == null ? nullptr : text(deleteId));
+    if (result < 0) throw MtpError(result);
+  }),
+);
+
 class MtpBatch {
   Pointer<Int32>? _current;
   bool cancelled = false;
@@ -100,6 +116,7 @@ class MtpBatch {
   Future<void> copy(List<MtpJob> jobs, void Function(int, int) report) async {
     if (jobs.isEmpty || jobs.any((j) => j.device != jobs.first.device || j.upload != jobs.first.upload)) throw ArgumentError('Mixed MTP batch');
     if (cancelled || _current != null) throw StateError('MTP batch unavailable');
+    completed = 0;
     final flag = calloc<Int32>();
     _current = flag;
     final events = ReceivePort();
@@ -109,9 +126,10 @@ class MtpBatch {
     final address = flag.address;
     final port = events.sendPort;
     try {
-      final (result, count) = await Isolate.run(() => _transfer(jobs, address, port));
+      final (result, count) = await _runTransfer(List<MtpJob>.of(jobs), address, port);
       completed = count;
       if (result < 0) throw MtpError(result);
+      if (count != jobs.length) throw StateError('Incomplete MTP batch');
     } finally {
       _current = null;
       events.close();

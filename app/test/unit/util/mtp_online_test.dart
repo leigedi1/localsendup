@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,16 @@ import 'package:localsend_app/util/native/mtp.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
+  test('MTP worker reaches native lookup without sending a UI timer to the isolate', () async {
+    final timer = Timer.periodic(const Duration(seconds: 4), (_) {});
+    addTearDown(timer.cancel);
+    final batch = MtpBatch();
+    const file = (device: 'mock', object: 'folder', path: 'test.png', name: 'test.png', upload: true, size: 10);
+    // flutter_tester has no runner exports. Reaching the missing symbol proves the
+    // real worker started, instead of failing to serialize the UI callback.
+    await expectLater(batch.copy([file], (_, _) => timer.cancel()), throwsA(predicate((e) => e.toString().contains('LsuMtpBatch'))));
+    expect(timer.isActive, isTrue);
+  });
   test('MTP names cannot escape the destination or use device names', () {
     expect(safeMtpName('..'), 'file');
     expect(safeMtpName('AUX.txt'), '_AUX.txt');
