@@ -169,11 +169,6 @@ class SettingsStateMapper extends ClassMapperBase<SettingsState> {
     'discoveryTimeout',
     _$discoveryTimeout,
   );
-  static bool _$advancedSettings(SettingsState v) => v.advancedSettings;
-  static const Field<SettingsState, bool> _f$advancedSettings = Field(
-    'advancedSettings',
-    _$advancedSettings,
-  );
 
   @override
   final MappableFields<SettingsState> fields = const {
@@ -207,7 +202,6 @@ class SettingsStateMapper extends ClassMapperBase<SettingsState> {
     #createChecksums: _f$createChecksums,
     #verifyChecksums: _f$verifyChecksums,
     #discoveryTimeout: _f$discoveryTimeout,
-    #advancedSettings: _f$advancedSettings,
   };
 
   static SettingsState _instantiate(DecodingData data) {
@@ -242,7 +236,6 @@ class SettingsStateMapper extends ClassMapperBase<SettingsState> {
       createChecksums: data.dec(_f$createChecksums),
       verifyChecksums: data.dec(_f$verifyChecksums),
       discoveryTimeout: data.dec(_f$discoveryTimeout),
-      advancedSettings: data.dec(_f$advancedSettings),
     );
   }
 
@@ -343,7 +336,6 @@ abstract class SettingsStateCopyWith<$R, $In extends SettingsState, $Out>
     bool? createChecksums,
     bool? verifyChecksums,
     int? discoveryTimeout,
-    bool? advancedSettings,
   });
   SettingsStateCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -406,7 +398,6 @@ class _SettingsStateCopyWithImpl<$R, $Out>
     bool? createChecksums,
     bool? verifyChecksums,
     int? discoveryTimeout,
-    bool? advancedSettings,
   }) => $apply(
     FieldCopyWithData({
       if (showToken != null) #showToken: showToken,
@@ -443,7 +434,6 @@ class _SettingsStateCopyWithImpl<$R, $Out>
       if (createChecksums != null) #createChecksums: createChecksums,
       if (verifyChecksums != null) #verifyChecksums: verifyChecksums,
       if (discoveryTimeout != null) #discoveryTimeout: discoveryTimeout,
-      if (advancedSettings != null) #advancedSettings: advancedSettings,
     }),
   );
   @override
@@ -490,7 +480,6 @@ class _SettingsStateCopyWithImpl<$R, $Out>
     createChecksums: data.get(#createChecksums, or: $value.createChecksums),
     verifyChecksums: data.get(#verifyChecksums, or: $value.verifyChecksums),
     discoveryTimeout: data.get(#discoveryTimeout, or: $value.discoveryTimeout),
-    advancedSettings: data.get(#advancedSettings, or: $value.advancedSettings),
   );
 
   @override

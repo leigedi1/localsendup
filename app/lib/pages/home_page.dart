@@ -90,6 +90,7 @@ class _HomePageState extends State<HomePage> with Refena {
         final monitor = ref.read(usbMonitorProvider);
         monitor.start();
         _monitor = monitor;
+        await restoreOnline(ref, prefs);
       }
     });
   }
@@ -144,7 +145,7 @@ class _HomePageState extends State<HomePage> with Refena {
               menu: mobile
                   ? null
                   : NavigationRail(
-                      selectedIndex: vm.currentTab.index,
+                      selectedIndex: windows && vm.currentTab == HomeTab.settings ? null : vm.currentTab.index,
                       onDestinationSelected: (index) => vm.changeTab(HomeTab.values[index]),
                       extended: expanded,
                       minWidth: 64,
@@ -153,18 +154,37 @@ class _HomePageState extends State<HomePage> with Refena {
                       groupAlignment: -1,
                       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
                       leading: windows
-                          ? Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: IconButton(
-                                tooltip: expanded ? t.up.collapse : t.up.expand,
-                                onPressed: width < 480 ? null : () => _toggleRail(expanded),
-                                icon: Icon(expanded ? Icons.menu_open_rounded : Icons.menu_rounded),
-                              ),
-                            )
+                          ? RailBrand(expanded: expanded, onTap: width < 480 ? null : () => _toggleRail(expanded))
                           : const SizedBox(height: 16),
                       trailingAtBottom: true,
-                      trailing: windows ? AccountButton(expanded: expanded) : null,
-                      destinations: HomeTab.values.map((tab) {
+                      trailing: windows
+                          ? Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: Tooltip(
+                                message: HomeTab.settings.label,
+                                child: Material(
+                                  color: vm.currentTab == HomeTab.settings ? Theme.of(context).colorScheme.secondaryContainer : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(24),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    onTap: () => vm.changeTab(HomeTab.settings),
+                                    child: SizedBox(
+                                      height: 48,
+                                      width: expanded ? 134 : 48,
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(Icons.settings_outlined),
+                                          if (expanded) ...[const SizedBox(width: 12), Text(HomeTab.settings.label)],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : null,
+                      destinations: HomeTab.values.where((tab) => !windows || tab != HomeTab.settings).map((tab) {
                         return NavigationRailDestination(
                           // The initial tab, not the current one: the tab is only set after the first frame.
                           icon: _RailIcon(icon: tab.icon, autofocus: tab == widget.initialTab),
@@ -256,6 +276,40 @@ class _RailIconState extends State<_RailIcon> {
       child: TvFocusRing(
         shape: const StadiumBorder(),
         child: Center(child: Icon(widget.icon)),
+      ),
+    );
+  }
+}
+
+class RailBrand extends StatelessWidget {
+  final bool expanded;
+  final VoidCallback? onTap;
+  const RailBrand({required this.expanded, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 22),
+      child: Tooltip(
+        message: expanded ? t.up.collapse : t.up.expand,
+        child: Material(
+          color: colors.onSurface,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: 42,
+              width: expanded ? 134 : 44,
+              child: Center(
+                child: Text(
+                  expanded ? 'localhandup' : 'up',
+                  style: TextStyle(fontSize: expanded ? 18 : 22, fontWeight: FontWeight.w800, letterSpacing: -.7, color: colors.surface),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

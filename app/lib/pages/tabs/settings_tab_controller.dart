@@ -62,8 +62,6 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
   @override
   SettingsTabVm init() {
     return SettingsTabVm(
-      advanced: _settingsService.state.advancedSettings,
-      aliasController: TextEditingController(text: _settingsService.state.alias),
       deviceModelController: TextEditingController(text: _initialDeviceInfo.deviceModel),
       portController: TextEditingController(text: _settingsService.state.port.toString()),
       timeoutController: TextEditingController(text: _settingsService.state.discoveryTimeout.toString()),
@@ -150,7 +148,6 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
 
           if (newServerState != null) {
             // the new state is always valid, so we can "repair" user's setting
-            state.aliasController.text = newServerState.alias;
             state.portController.text = newServerState.port.toString();
             await _settingsService.setAlias(newServerState.alias);
             await _settingsService.setPort(newServerState.port);
@@ -171,7 +168,6 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
         }
       },
       onTapStopServer: () async => await _serverService.stopServer(),
-      onTapAdvanced: (advanced) => redux.dispatch(SetAdvancedAction(advanced)),
     );
   }
 
@@ -180,7 +176,6 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
 
   @override
   void dispose() {
-    state.aliasController.dispose();
     state.deviceModelController.dispose();
     state.portController.dispose();
     state.timeoutController.dispose();
@@ -214,17 +209,6 @@ class _SettingsTabWatchAction extends WatchAction<SettingsTabController, Setting
       serverState: ref.watch(serverProvider),
       deviceInfo: ref.watch(deviceInfoProvider),
     );
-  }
-}
-
-class SetAdvancedAction extends ReduxAction<SettingsTabController, SettingsTabVm> {
-  final bool advanced;
-
-  SetAdvancedAction(this.advanced);
-
-  @override
-  SettingsTabVm reduce() {
-    return state.copyWith(advanced: advanced);
   }
 }
 

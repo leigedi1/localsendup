@@ -127,7 +127,8 @@ class ReceiveLayout extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 10),
-                                  Text('localsendup', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -.8)),
+                                  if (theme.platform != TargetPlatform.windows)
+                                    Text(t.appName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -.8)),
                                   SizedBox(height: short ? 16 : 28),
                                 ],
                               ),

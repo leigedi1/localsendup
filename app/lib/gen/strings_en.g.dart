@@ -158,9 +158,9 @@ class Translations$up$en {
   String get privacyDetails =>
       'LAN discovery shares your device name, model, address and identifier on the network. Selected files go to the recipient. USB networking uses the same protocol. MTP reads folders and selected files from an authorized portable device through Windows without an account.';
 
-  /// en: 'Airhandup handles sign-up, authentication and pairing for optional online transfers. localsendup does not store passwords or session tokens. Airhandup temporarily processes device names, addresses, certificate fingerprints and presence to connect devices on your account. Its relay observes the public address. Files are not relayed when direct connection fails.'
+  /// en: 'Airhandup handles sign-up, authentication and pairing for optional online transfers. localsendup does not store passwords or session tokens. Airhandup temporarily processes device names, addresses, certificate fingerprints and presence to connect devices on your account. Its relay observes the public address. Files are not relayed when direct connection fails. A local account digest lets the app resume online transfers only for the same account.'
   String get privacyAccount =>
-      'Airhandup handles sign-up, authentication and pairing for optional online transfers. localsendup does not store passwords or session tokens. Airhandup temporarily processes device names, addresses, certificate fingerprints and presence to connect devices on your account. Its relay observes the public address. Files are not relayed when direct connection fails.';
+      'Airhandup handles sign-up, authentication and pairing for optional online transfers. localsendup does not store passwords or session tokens. Airhandup temporarily processes device names, addresses, certificate fingerprints and presence to connect devices on your account. Its relay observes the public address. Files are not relayed when direct connection fails. A local account digest lets the app resume online transfers only for the same account.';
 
   /// en: 'Device identity, settings, favorites and receipt history are kept locally. Clearing history leaves downloaded files intact. Use browser sharing and automatic acceptance only on trusted networks.'
   String get privacyDisk =>
@@ -197,12 +197,36 @@ class Translations$up$en {
   /// en: 'Update available'
   String get newRelease => 'Update available';
 
-  /// en: 'View releases'
-  String get viewReleases => 'View releases';
+  /// en: 'Desktop & startup'
+  String get desktop => 'Desktop & startup';
 
-  /// en: 'Checking for updates requests the public release list from GitHub only when you click the button. The request includes no device name, account data or files.'
+  /// en: 'Advanced network'
+  String get moreNetwork => 'Advanced network';
+
+  /// en: 'Airhandup is not running. Start it to continue.'
+  String get notRunning => 'Airhandup is not running. Start it to continue.';
+
+  /// en: 'The device is offline or its connection changed. Select it again.'
+  String get peerGone => 'The device is offline or its connection changed. Select it again.';
+
+  /// en: 'Download update'
+  String get getUpdate => 'Download update';
+
+  /// en: 'Install now'
+  String get installUpdate => 'Install now';
+
+  /// en: 'Download or verification failed. Check your connection and retry.'
+  String get downloadError => 'Download or verification failed. Check your connection and retry.';
+
+  /// en: 'SHA-256 verified. Finish transfers before installing. The app must close during installation.'
+  String get updateReady => 'SHA-256 verified. Finish transfers before installing. The app must close during installation.';
+
+  /// en: 'No verifiable Windows x64 installer is available for this version.'
+  String get missingAsset => 'No verifiable Windows x64 installer is available for this version.';
+
+  /// en: 'Update checks fetch releases from GitHub. Downloads require confirmation and are verified with SHA-256. Requests exclude device names, account details and files.'
   String get privacyUpdates =>
-      'Checking for updates requests the public release list from GitHub only when you click the button. The request includes no device name, account data or files.';
+      'Update checks fetch releases from GitHub. Downloads require confirmation and are verified with SHA-256. Requests exclude device names, account details and files.';
 
   /// en: 'Online'
   String get online => 'Online';

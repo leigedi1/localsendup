@@ -158,7 +158,7 @@ class _Translations$up$zh_CN extends Translations$up$en {
   String get privacyDetails => '局域网发现会向同一网络广播设备名、型号、地址和设备标识。文件由你选择并直接传给接收方。USB 网络使用相同的传输协议。MTP 通过 Windows 访问你授权的便携设备，按需读取文件列表和选定文件，无需账户。';
   @override
   String get privacyAccount =>
-      '选择在线传输时，Airhandup 负责注册、认证和设备配对。localsendup 不保存账户密码或登录令牌。Airhandup 账户服务会暂存设备名、连接地址、证书指纹及在线状态，帮助同一账户的设备直连。中转服务用于获取公网地址。直连失败时不会经服务器转发文件。';
+      '选择在线传输时，Airhandup 负责注册、认证和设备配对。localsendup 不保存账户密码或登录令牌。Airhandup 账户服务会暂存设备名、连接地址、证书指纹及在线状态，帮助同一账户的设备直连。中转服务用于获取公网地址。直连失败时不会经服务器转发文件。本机保存用于匹配上次账户的摘要，仅在同一账户下恢复已开启的在线传输。';
   @override
   String get privacyDisk => '设备身份、设置、收藏和接收记录保存在本机。清除记录不会删除已接收的文件。浏览器分享和自动接收会改变谁能访问或写入文件，请仅在可信网络开启。';
   @override
@@ -182,9 +182,25 @@ class _Translations$up$zh_CN extends Translations$up$en {
   @override
   String get newRelease => '发现新版本';
   @override
-  String get viewReleases => '查看发布页';
+  String get desktop => '桌面与启动';
   @override
-  String get privacyUpdates => '仅在点击“检查更新”时向 GitHub 请求公开版本列表。请求不包含设备名称、账户信息或文件。';
+  String get moreNetwork => '高级网络';
+  @override
+  String get notRunning => 'Airhandup 未启动，请先启动 Airhandup。';
+  @override
+  String get peerGone => '该在线设备已离线或连接已变化，请重新选择。';
+  @override
+  String get getUpdate => '下载更新';
+  @override
+  String get installUpdate => '立即安装';
+  @override
+  String get downloadError => '下载或校验失败，请检查网络并重试。';
+  @override
+  String get updateReady => '已核对 SHA-256。请在传输结束后安装，安装期间需要关闭应用。';
+  @override
+  String get missingAsset => '此版本没有可验证的 Windows x64 安装包。';
+  @override
+  String get privacyUpdates => '检查更新时从 GitHub 获取版本列表。确认下载后，应用会获取安装包并核对 SHA-256。更新请求不包含设备名、账户信息或文件。';
   @override
   String get online => '在线传输';
   @override

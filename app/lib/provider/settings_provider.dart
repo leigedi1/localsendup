@@ -78,7 +78,6 @@ class SettingsService extends PureNotifier<SettingsState> {
     createChecksums: _persistence.getCreateChecksums(),
     verifyChecksums: _persistence.getVerifyChecksums(),
     discoveryTimeout: _persistence.getDiscoveryTimeout(),
-    advancedSettings: _persistence.getAdvancedSettingsEnabled(),
   );
 
   Future<void> setAlias(String alias) async {
@@ -106,13 +105,6 @@ class SettingsService extends PureNotifier<SettingsState> {
     await _persistence.setCustomColor(color);
     state = state.copyWith(
       customColor: color,
-    );
-  }
-
-  Future<void> setAdvancedSettingsEnabled(bool isEnabled) async {
-    await _persistence.setAdvancedSettingsEnabled(isEnabled);
-    state = state.copyWith(
-      advancedSettings: isEnabled,
     );
   }
 

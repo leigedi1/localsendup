@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:localsend_app/config/brand.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/debug/debug_page.dart';
@@ -248,6 +252,13 @@ class AboutPage extends StatelessWidget {
             trailing: const Icon(Icons.open_in_new_rounded),
             onTap: () async => launchUrl(Uri.parse(projectUrl), mode: LaunchMode.externalApplication),
           ),
+          if (Platform.isIOS || Platform.isMacOS)
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(t.settingsTab.other.termsOfUse),
+              onTap: () =>
+                  launchUrl(Uri.parse('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'), mode: LaunchMode.externalApplication),
+            ),
           if (version != null) _UpdateTile(version.releaseVersion),
           const Divider(height: 36),
           ListTile(
@@ -306,7 +317,7 @@ class _UpdateTileState extends State<_UpdateTile> {
     if (_busy) return;
     setState(() => _busy = true);
     String message;
-    Uri page = Uri.parse(releasesUrl);
+    WindowsUpdate? update;
     try {
       final installed = Version.parse(widget.version);
       final release = await checkReleases(installed);
@@ -314,7 +325,8 @@ class _UpdateTileState extends State<_UpdateTile> {
         message = t.up.noRelease;
       } else if (release.version > installed) {
         message = '${t.up.newRelease} · ${release.tag}';
-        page = release.page;
+        update = Platform.isWindows ? release.update : null;
+        if (update == null) message += '\n${t.up.missingAsset}';
       } else {
         message = t.up.currentVersion;
       }
@@ -326,20 +338,8 @@ class _UpdateTileState extends State<_UpdateTile> {
     if (!mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.up.checkUpdates),
-        content: Text(message),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t.general.close)),
-          FilledButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await launchUrl(page, mode: LaunchMode.externalApplication);
-            },
-            child: Text(t.up.viewReleases),
-          ),
-        ],
-      ),
+      barrierDismissible: false,
+      builder: (ctx) => _DownloadDialog(message, update),
     );
   }
 
@@ -351,4 +351,121 @@ class _UpdateTileState extends State<_UpdateTile> {
     trailing: _busy ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.chevron_right),
     onTap: _busy ? null : _check,
   );
+}
+
+class _DownloadDialog extends StatefulWidget {
+  final String message;
+  final WindowsUpdate? update;
+  const _DownloadDialog(this.message, this.update);
+  @override
+  State<_DownloadDialog> createState() => _DownloadDialogState();
+}
+
+class _DownloadDialogState extends State<_DownloadDialog> {
+  http.Client? _client;
+  File? _file;
+  bool _failed = false;
+  bool _installing = false;
+  double _progress = 0;
+
+  Future<void> _discard(File file) async {
+    try {
+      await file.delete();
+      await file.parent.delete();
+    } on FileSystemException {
+      /* Windows may still be scanning the installer. */
+    }
+  }
+
+  @override
+  void dispose() {
+    _client?.close();
+    if (_file != null && !_installing) unawaited(_discard(_file!));
+    super.dispose();
+  }
+
+  Future<void> _download() async {
+    final client = http.Client();
+    setState(() {
+      _client = client;
+      _failed = false;
+      _progress = 0;
+    });
+    try {
+      final file = await widget.update!.download(client, (value) {
+        if (mounted) setState(() => _progress = value);
+      });
+      if (!mounted) {
+        await _discard(file);
+        return;
+      }
+      _file = file;
+    } catch (_) {
+      _failed = true;
+    } finally {
+      client.close();
+      if (mounted) setState(() => _client = null);
+    }
+  }
+
+  Future<void> _install() async {
+    final file = _file!;
+    setState(() => _installing = true);
+    try {
+      if (!await widget.update!.verified(file)) throw const FormatException();
+      if (!mounted) return;
+      await Process.start(file.path, const [], workingDirectory: file.parent.path, mode: ProcessStartMode.detached);
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      await _discard(file);
+      if (mounted) {
+        setState(() {
+          _installing = false;
+          _file = null;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final downloading = _client != null;
+    return PopScope(
+      canPop: !_installing,
+      child: AlertDialog(
+        title: Text(t.up.checkUpdates),
+        scrollable: true,
+        content: SizedBox(
+          width: 350,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(widget.message),
+              if (widget.update case final update?) ...[
+                const SizedBox(height: 12),
+                Text('${(update.size / 1048576).toStringAsFixed(1)} MB  ·  Windows x64'),
+                if (downloading) ...[const SizedBox(height: 12), LinearProgressIndicator(value: _progress), Text('${(_progress * 100).floor()}%')],
+                if (_file != null) Text(t.up.updateReady),
+                if (_failed) Text(t.up.downloadError, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: _installing ? null : () => Navigator.pop(context), child: Text(downloading ? t.general.cancel : t.general.close)),
+          if (widget.update != null && !downloading)
+            FilledButton(
+              onPressed: _installing
+                  ? null
+                  : _file == null
+                  ? _download
+                  : _install,
+              child: Text(_file == null ? t.up.getUpdate : t.up.installUpdate),
+            ),
+        ],
+      ),
+    );
+  }
 }

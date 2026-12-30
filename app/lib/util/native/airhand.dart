@@ -22,6 +22,11 @@ bool isLocalCompanion(String exe) => using((arena) {
   return check(exe.toNativeUtf16(allocator: arena)) == 1;
 });
 
+bool airhandRunning(String exe, [int pid = 0]) => using((arena) {
+  final check = _lib.lookupFunction<Int32 Function(Pointer<Utf16>, Uint32), int Function(Pointer<Utf16>, int)>('LsuAirRunning');
+  return check(exe.toNativeUtf16(allocator: arena), pid) != 0;
+});
+
 bool ownsTunnel(String exe, int pid, int port) => using((arena) {
   final check = _lib.lookupFunction<Int32 Function(Pointer<Utf16>, Uint32, Uint32), int Function(Pointer<Utf16>, int, int)>('LsuAirListener');
   return check(exe.toNativeUtf16(allocator: arena), pid, port) == 1;

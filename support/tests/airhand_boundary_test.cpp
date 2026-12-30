@@ -11,6 +11,8 @@ int main() {
   EXPECT(!localExecutable(L"C:\\file:stream\\airhand.exe"));
   EXPECT(!localExecutable(L"C:\\other.exe"));
   EXPECT(!trustedProcess(GetCurrentProcessId(), L"airhand.exe"));
+  EXPECT(LsuAirRunning(L"airhand.exe", GetCurrentProcessId()) == 0);
+  EXPECT(LsuAirRunning(L"airhand.exe", 0) == 0);
   WSADATA data{};
   EXPECT(WSAStartup(MAKEWORD(2, 2), &data) == 0);
   SOCKET listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);

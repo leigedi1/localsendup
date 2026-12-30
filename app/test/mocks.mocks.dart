@@ -453,24 +453,6 @@ class MockPersistenceService extends _i1.Mock implements _i4.PersistenceService 
           as _i5.Future<void>);
 
   @override
-  bool getAdvancedSettingsEnabled() =>
-      (super.noSuchMethod(
-            Invocation.method(#getAdvancedSettingsEnabled, []),
-            returnValue: false,
-            returnValueForMissingStub: false,
-          )
-          as bool);
-
-  @override
-  _i5.Future<void> setAdvancedSettingsEnabled(bool? isEnabled) =>
-      (super.noSuchMethod(
-            Invocation.method(#setAdvancedSettingsEnabled, [isEnabled]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
-          )
-          as _i5.Future<void>);
-
-  @override
   _i12.QuickSaveMode getQuickSave() =>
       (super.noSuchMethod(
             Invocation.method(#getQuickSave, []),

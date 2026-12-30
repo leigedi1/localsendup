@@ -176,7 +176,13 @@ ColorScheme _determineColorScheme(ColorMode mode, Color customColor, Brightness 
 
   final colorScheme = switch (mode) {
     ColorMode.system => brightness == Brightness.light ? dynamicColors?.light : dynamicColors?.dark,
-    ColorMode.localsend => null,
+    ColorMode.localsend => ColorScheme.fromSeed(
+      seedColor: Colors.black,
+      brightness: brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+      primary: brightness == Brightness.dark ? Colors.white : Colors.black,
+      onPrimary: brightness == Brightness.dark ? Colors.black : Colors.white,
+    ),
     ColorMode.oled => (dynamicColors?.dark ?? defaultColorScheme).copyWith(
       surface: Colors.black,
     ),

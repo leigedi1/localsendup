@@ -3,6 +3,7 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <iphlpapi.h>
+#include <tlhelp32.h>
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -101,6 +102,21 @@ extern "C" __declspec(dllexport) int LsuAirPath(wchar_t* out,int capacity){
       }
     }
   }
+  return 0;
+}
+
+// A live companion can be busy or still opening the pipe. Do not launch a
+// second instance just because a status request timed out.
+extern "C" __declspec(dllexport) int LsuAirRunning(LPCWSTR exe, DWORD pid) {
+  if (pid) return trustedProcess(pid, exe) ? 1 : 0;
+  Owned snapshot{CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)};
+  if (snapshot.h == INVALID_HANDLE_VALUE) return -1;
+  PROCESSENTRY32W entry{};
+  entry.dwSize = sizeof(entry);
+  if (!Process32FirstW(snapshot.h, &entry)) return -1;
+  do {
+    if (!_wcsicmp(entry.szExeFile, L"airhand.exe") && trustedProcess(entry.th32ProcessID, exe)) return 1;
+  } while (Process32NextW(snapshot.h, &entry));
   return 0;
 }
 

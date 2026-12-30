@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -55,5 +58,70 @@ void main() {
   test('Network errors are distinct from having the latest release', () async {
     await expectLater(checkReleases(beta, client: MockClient((_) async => http.Response('', 403))), throwsA(isA<http.ClientException>()));
     await expectLater(checkReleases(beta, client: MockClient((_) async => http.Response('{}', 200))), throwsFormatException);
+  });
+
+  group('Windows release download', () {
+    const name = 'localsendup-0.0.2-beta.2-windows-x64-setup.exe';
+    final data = utf8.encode('test payload');
+    final asset = {
+      'name': name,
+      'size': data.length,
+      'state': 'uploaded',
+      'digest': 'sha256:${sha256.convert(data)}',
+      'browser_download_url': 'https://invalid.example/bad',
+    };
+    WindowsUpdate? parse(Map<String, Object> value) => latestCompatibleRelease([
+      {
+        ...release('v0.0.2-beta.2', preview: true),
+        'assets': [value],
+      },
+    ], beta)!.update;
+    final update = parse(asset)!;
+    late Directory dir;
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('lsu-test-');
+    });
+    tearDown(() async {
+      await dir.delete(recursive: true);
+    });
+    test('requires matching filename and SHA-256', () {
+      for (final value in [
+        {'name': '../$name'},
+        {'digest': 'sha256:invalid'},
+        {'size': 0},
+        {'state': 'failed'},
+      ]) {
+        expect(parse({...asset, ...value}), isNull);
+      }
+    });
+    test('only uses the project URL and verifies the file again after download', () async {
+      final client = MockClient((req) async {
+        expect(req.followRedirects, isFalse);
+        if (req.url.host == 'github.com') {
+          expect(req.url.path, '/leigedi1/localsendup/releases/download/v0.0.2-beta.2/$name');
+          return http.Response('', 302, headers: {'location': 'https://release-assets.githubusercontent.com/test'});
+        }
+        expect(req.url.host, 'release-assets.githubusercontent.com');
+        return http.Response.bytes(data, 200);
+      });
+      final progress = <double>[];
+      final file = await update.download(client, progress.add, temporary: dir);
+      expect(progress.last, 1);
+      expect(await update.verified(file), isTrue);
+      await file.writeAsBytes(data.reversed.toList());
+      expect(await update.verified(file), isFalse);
+    });
+    test('rejects untrusted redirects, truncation and changed bytes with no leftover files', () async {
+      for (final response in [
+        http.Response('', 302, headers: {'location': 'https://invalid.example/file'}),
+        http.Response('', 302, headers: {'location': 'http://release-assets.githubusercontent.com/file'}),
+        http.Response.bytes([0], 200),
+        http.Response.bytes(data.reversed.toList(), 200),
+      ]) {
+        final client = MockClient((_) async => response);
+        await expectLater(update.download(client, (_) {}, temporary: dir), throwsFormatException);
+        expect(dir.listSync(), isEmpty);
+      }
+    });
   });
 }

@@ -9,8 +9,6 @@ part 'settings_tab_vm.mapper.dart';
 
 @MappableClass()
 class SettingsTabVm with SettingsTabVmMappable {
-  final bool advanced;
-  final TextEditingController aliasController;
   final TextEditingController deviceModelController;
   final TextEditingController portController;
   final TextEditingController timeoutController;
@@ -35,11 +33,8 @@ class SettingsTabVm with SettingsTabVmMappable {
   final void Function(BuildContext context) onTapRestartServer;
   final void Function(BuildContext context) onTapStartServer;
   final void Function() onTapStopServer;
-  final void Function(bool advanced) onTapAdvanced;
 
   SettingsTabVm({
-    required this.advanced,
-    required this.aliasController,
     required this.deviceModelController,
     required this.portController,
     required this.timeoutController,
@@ -62,6 +57,5 @@ class SettingsTabVm with SettingsTabVmMappable {
     required this.onTapRestartServer,
     required this.onTapStartServer,
     required this.onTapStopServer,
-    required this.onTapAdvanced,
   });
 }
