@@ -35,12 +35,12 @@ final _logger = Logger('FilePickerHelper');
 final _uriContent = UriContent();
 
 enum FilePickerOption {
-  file(Icons.description),
-  folder(Icons.folder),
+  file(Icons.description_outlined),
+  folder(Icons.folder_outlined),
   media(Icons.image),
   text(Icons.subject),
   app(Icons.apps),
-  clipboard(Icons.paste)
+  clipboard(Icons.content_paste_rounded)
   ;
 
   const FilePickerOption(this.icon);

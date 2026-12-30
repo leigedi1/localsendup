@@ -1,15 +1,17 @@
 #define AppName "localsendup"
-#define AppRelease "0.0.1beta"
+#define AppRelease "0.0.2-beta.1"
 #define ExeName "localsendup.exe"
+#ifndef ReleaseDir
 #define ReleaseDir "..\..\app\build\windows\x64\runner\Release"
+#endif
 
 [Setup]
 AppId={{39A84162-3D20-44F1-B1AF-204B9C95C73A}
 AppName={#AppName}
 AppVersion={#AppRelease}
 AppVerName={#AppName} {#AppRelease}
-VersionInfoVersion=0.0.1.1
-VersionInfoProductVersion=0.0.1.1
+VersionInfoVersion=0.0.2.2
+VersionInfoProductVersion=0.0.2.2
 VersionInfoProductTextVersion={#AppRelease}
 PrivilegesRequired=lowest
 DefaultDirName={code:DefaultPath}

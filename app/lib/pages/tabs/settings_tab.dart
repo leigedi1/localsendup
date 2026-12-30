@@ -7,6 +7,7 @@ import 'package:localsend_app/pages/about/about_page.dart';
 import 'package:localsend_app/pages/settings/network_interfaces_page.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
@@ -15,6 +16,7 @@ import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/custom_dropdown_button.dart';
+import 'package:localsend_app/widget/dialogs/custom_color_dialog.dart';
 import 'package:localsend_app/widget/dialogs/encryption_disabled_notice.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_app/widget/dialogs/quick_save_from_favorites_notice.dart';
@@ -77,6 +79,7 @@ class SettingsTab extends StatelessWidget {
                     onChanged: (colorMode) => vm.onChangeColorMode(context, colorMode),
                   ),
                 ),
+                const _FontColorEntry(),
                 _ButtonEntry(
                   label: t.settingsTab.general.language,
                   buttonLabel: vm.settings.locale?.getLocaleName() ?? t.settingsTab.general.languageOptions.system,
@@ -528,8 +531,7 @@ class SettingsTab extends StatelessWidget {
                 const SizedBox(width: 10),
               ],
             ),
-            const SizedBox(height: 20),
-            const SizedBox(height: 80),
+            const SizedBox(height: 100),
           ],
         );
       },
@@ -738,5 +740,57 @@ extension on ColorMode {
       ColorMode.yaru => 'Yaru',
       ColorMode.custom => t.settingsTab.general.colorOptions.custom,
     };
+  }
+}
+
+class _FontColorEntry extends StatelessWidget {
+  const _FontColorEntry();
+  @override
+  Widget build(BuildContext context) {
+    final ref = context.ref;
+    final color = context.watch(fontColorProvider);
+    final swatch = color ?? Theme.of(context).colorScheme.onSurface;
+    Future<void> save(Color? next) async {
+      await ref.read(persistenceProvider).setFontColor(next);
+      ref.notifier(fontColorProvider).setState((_) => next);
+    }
+
+    return _SettingsEntry(
+      label: t.up.fontColor,
+      child: Row(
+        children: [
+          Expanded(
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 48),
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+              ),
+              onPressed: () async {
+                final chosen = await showDialog<Color>(
+                  context: context,
+                  builder: (_) => CustomColorDialog(initialColor: swatch),
+                );
+                if (chosen != null) await save(chosen);
+              },
+              icon: Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: swatch,
+                  border: Border.all(color: Theme.of(context).colorScheme.outline),
+                ),
+              ),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(color == null ? t.up.resetFont : '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}'),
+              ),
+            ),
+          ),
+          if (color != null) IconButton(tooltip: t.up.resetFont, onPressed: () => save(null), icon: const Icon(Icons.restart_alt_rounded)),
+        ],
+      ),
+    );
   }
 }

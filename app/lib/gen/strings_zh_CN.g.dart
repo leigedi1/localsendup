@@ -115,8 +115,6 @@ class _Translations$up$zh_CN extends Translations$up$en {
   @override
   String get rename => '点击修改设备名';
   @override
-  String get saved => '设备名已保存';
-  @override
   String get busy => '传输或网页分享结束后再修改设备名';
   @override
   String get ready => '等待接收';
@@ -128,8 +126,6 @@ class _Translations$up$zh_CN extends Translations$up$en {
   String get mtp => '安卓直传';
   @override
   String get mtpHelp => '用数据线连接手机，解锁后选择“文件传输 / MTP”。无需开启网络共享。';
-  @override
-  String get browse => '浏览手机';
   @override
   String get empty => '此文件夹为空';
   @override
@@ -190,7 +186,7 @@ class _Translations$up$zh_CN extends Translations$up$en {
   @override
   String get privacyUpdates => '仅在点击“检查更新”时向 GitHub 请求公开版本列表。请求不包含设备名称、账户信息或文件。';
   @override
-  String get online => '在线文件传输';
+  String get online => '在线传输';
   @override
   String get login => '登录';
   @override
@@ -226,21 +222,29 @@ class _Translations$up$zh_CN extends Translations$up$en {
   @override
   String get failedAuth => '账户服务或直连服务暂不可用';
   @override
-  String get disabled => '未开启';
-  @override
   String get connect => '开启在线传输';
-  @override
-  String get openAir => '打开 Airhandup';
   @override
   String get account => 'Airhandup 账户';
   @override
-  String get more => '连接说明';
-  @override
   String get back => '上一级';
   @override
-  String get choose => '已选择';
+  String get fontColor => '字体颜色';
   @override
-  String get finish => '完成';
+  String get resetFont => '跟随主题';
+  @override
+  String get drop => '拖放文件到此处';
+  @override
+  String get scanning => '正在查找附近的设备';
+  @override
+  String get connectUsb => '连接设备';
+  @override
+  String get pickUsb => '选择设备';
+  @override
+  String get plugIn => '请用数据线连接设备。';
+  @override
+  String get deviceDetails => '设备信息';
+  @override
+  String get records => '接收记录';
 }
 
 // Path: usb
@@ -251,7 +255,7 @@ class _Translations$usb$zh_CN extends Translations$usb$en {
 
   // Translations
   @override
-  String get title => 'USB 有线传输';
+  String get title => 'USB 传输';
   @override
   String get offline => '未检测到可用的 USB 网络';
   @override
@@ -276,7 +280,7 @@ class _Translations$usb$zh_CN extends Translations$usb$en {
   String get disconnected => 'USB 连接已变化，请重新连接后重试。';
   @override
   String get guide =>
-      'Windows  •  使用支持 USB4 或雷电联网的电脑和线缆，或带网卡驱动的 USB 桥接线。普通充电线无法连接两台电脑。\n\n安卓  •  开启 USB 网络共享。\niPhone  •  Windows 安装“Apple 设备”，手机信任电脑后开启个人热点。\n\n两端打开兼容的传输应用，选择附近带 USB 标记的设备，或输入对端 IP。这里显示链路速率，实际速度请看传输进度。';
+      '安卓 · 解锁手机，选择“文件传输 / MTP”，无需开启网络共享。也支持 USB 网络共享。\n\n电脑 · 使用支持 USB4 或雷电联网的设备，或带网卡驱动的 USB 桥接线。\n\niPhone · 在电脑安装“Apple 设备”，手机信任电脑后开启个人热点。';
 }
 
 // Path: general

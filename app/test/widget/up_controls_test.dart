@@ -37,7 +37,7 @@ void main() {
             body: Column(
               children: [
                 const AccountButton(expanded: false),
-                OnlinePanel(onDevice: (_, _) async => fail('No device paired')),
+                const SizedBox(height: 64, child: OnlinePanel()),
               ],
             ),
           ),

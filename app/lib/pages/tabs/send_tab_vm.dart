@@ -29,7 +29,8 @@ class SendTabVm {
   final SendMode sendMode;
   final List<CrossFile> selectedFiles;
   final List<String> localIps;
-  final Iterable<Device> nearbyDevices;
+  final List<Device> nearbyDevices;
+  final Set<String> wiredPeers;
   final List<FavoriteDevice> favoriteDevices;
   final Future<void> Function(BuildContext context, {UsbLink? usbLink}) onTapAddress;
   final Future<void> Function(BuildContext context) onTapFavorite;
@@ -42,6 +43,7 @@ class SendTabVm {
     required this.selectedFiles,
     required this.localIps,
     required this.nearbyDevices,
+    this.wiredPeers = const {},
     required this.favoriteDevices,
     required this.onTapAddress,
     required this.onTapFavorite,
@@ -56,33 +58,73 @@ final sendTabVmProvider = ViewProvider((ref) {
   final selectedFiles = ref.watch(selectedSendingFilesProvider);
   final localIps = ref.watch(localIpProvider).localIps;
   final links = ref.watch(usbProvider);
-  final nearbyDevices = ref.watch(nearbyDevicesProvider).allDevices.values.map((device) => wiredTarget(device, links)?.$1 ?? device).toList();
+  final wiredPeers = <String>{};
+  final nearbyDevices = ref
+      .watch(nearbyDevicesProvider)
+      .allDevices
+      .values
+      .map((device) {
+        final match = wiredTarget(device, links);
+        if (match == null) return device;
+        wiredPeers.add(device.fingerprint);
+        return match.$1;
+      })
+      .toList(growable: false);
   final favoriteDevices = ref.watch(favoritesProvider);
+
+  Future<List<CrossFile>> filesForSend(BuildContext context) async {
+    if (ref.read(selectedSendingFilesProvider).isEmpty) {
+      await AddFileDialog.open(context: context, options: pickerOptions);
+    }
+    return context.mounted ? ref.read(selectedSendingFilesProvider) : const [];
+  }
+
+  Future<Device?> chooseTarget(BuildContext context, UsbLink? link) async {
+    if (link != null) {
+      // Select a discovered recipient on this adapter. Never auto-send to a
+      // device solely because it happens to be the only visible one.
+      final peers = [
+        for (final device in ref.read(nearbyDevicesProvider).allDevices.values)
+          if (wiredTarget(device, [link]) case (final peer, _)) peer,
+      ];
+      if (peers.isNotEmpty) {
+        final choice = await showDialog<Object>(
+          context: context,
+          builder: (ctx) => SimpleDialog(
+            title: Text(t.up.pickUsb),
+            children: [
+              for (final peer in peers)
+                ListTile(
+                  leading: const Icon(Icons.usb_rounded),
+                  title: Text(peer.alias),
+                  subtitle: Text(peer.ip ?? t.general.unknown),
+                  onTap: () => Navigator.pop(ctx, peer),
+                ),
+              ListTile(leading: const Icon(Icons.keyboard_alt_outlined), title: Text(t.usb.manual), onTap: () => Navigator.pop(ctx, true)),
+            ],
+          ),
+        );
+        if (choice is Device) return choice;
+        if (choice != true || !context.mounted) return null;
+      }
+    }
+    return showDialog<Device>(
+      context: context,
+      builder: (_) => AddressInputDialog(usbLink: link),
+    );
+  }
 
   return SendTabVm(
     sendMode: sendMode,
     selectedFiles: selectedFiles,
     localIps: localIps,
     nearbyDevices: nearbyDevices,
+    wiredPeers: wiredPeers,
     favoriteDevices: favoriteDevices,
     onTapAddress: (context, {usbLink}) async {
-      var files = ref.read(selectedSendingFilesProvider);
-      if (files.isEmpty) {
-        await AddFileDialog.open(
-          context: context,
-          options: pickerOptions,
-        );
-      }
-
-      files = ref.read(selectedSendingFilesProvider);
-
-      if (files.isEmpty || !context.mounted) {
-        return;
-      }
-      final device = await showDialog<Device?>(
-        context: context,
-        builder: (_) => AddressInputDialog(usbLink: usbLink),
-      );
+      final files = await filesForSend(context);
+      if (files.isEmpty || !context.mounted) return;
+      final device = await chooseTarget(context, usbLink);
       if (device != null && context.mounted) {
         await ref
             .notifier(sendProvider)
@@ -100,16 +142,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         builder: (_) => const FavoritesDialog(),
       );
       if (device != null && context.mounted) {
-        var files = ref.read(selectedSendingFilesProvider);
-        if (files.isEmpty) {
-          await AddFileDialog.open(
-            context: context,
-            options: pickerOptions,
-          );
-        }
-
-        files = ref.read(selectedSendingFilesProvider);
-
+        final files = await filesForSend(context);
         if (files.isEmpty) {
           return;
         }
@@ -125,16 +158,7 @@ final sendTabVmProvider = ViewProvider((ref) {
     },
     onTapSendMode: (context, mode) async {
       if (mode == SendMode.link) {
-        var files = ref.read(selectedSendingFilesProvider);
-        if (files.isEmpty) {
-          await AddFileDialog.open(
-            context: context,
-            options: pickerOptions,
-          );
-        }
-
-        files = ref.read(selectedSendingFilesProvider);
-
+        final files = await filesForSend(context);
         if (files.isEmpty || !context.mounted) {
           return;
         }
@@ -148,16 +172,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       }
     },
     onTapDevice: (context, device, {authorized}) async {
-      var files = selectedFiles;
-      if (files.isEmpty) {
-        await AddFileDialog.open(
-          context: context,
-          options: pickerOptions,
-        );
-      }
-
-      files = ref.read(selectedSendingFilesProvider);
-
+      final files = await filesForSend(context);
       if (files.isEmpty || !context.mounted) return;
       // The account, process or listening port may change while picking files.
       if (authorized != null && !authorized()) {
@@ -197,20 +212,8 @@ final sendTabVmProvider = ViewProvider((ref) {
         }
       }
 
-      var files = ref.read(selectedSendingFilesProvider);
-
-      if (files.isEmpty) {
-        await AddFileDialog.open(
-          context: context,
-          options: pickerOptions,
-        );
-      }
-
-      files = ref.read(selectedSendingFilesProvider);
-
-      if (files.isEmpty) {
-        return;
-      }
+      final files = await filesForSend(context);
+      if (files.isEmpty || !context.mounted) return;
 
       if (session != null) {
         // close old session

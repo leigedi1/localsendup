@@ -19,6 +19,9 @@ void main() {
   test('Windows beta recognizes legacy tags, later betas and stable promotion', () {
     expect(latestCompatibleRelease([release('v0.0.1beta')], beta)!.version, beta);
     expect(latestCompatibleRelease([release('0.0.1beta2', preview: true)], beta)!.version, greaterThan(beta));
+    final next = latestCompatibleRelease([release('v0.0.2-beta.1', preview: true)], beta)!;
+    expect(next.version, greaterThan(beta));
+    expect(next.page.toString(), 'https://github.com/leigedi1/localsendup/releases/tag/v0.0.2-beta.1');
     expect(latestCompatibleRelease([release('v0.0.1')], beta)!.version, greaterThan(beta));
     expect(VersionData(version: '0.0.1', buildNumber: '2').releaseVersion, '0.0.1');
   });

@@ -10,9 +10,17 @@ import 'package:yaru/yaru.dart' as yaru;
 
 final _borderRadius = BorderRadius.circular(5);
 
-ThemeData getTheme(ColorMode colorMode, Color customColor, Brightness brightness, DynamicColors? dynamicColors, {required bool isTv}) {
+ThemeData getTheme(
+  ColorMode colorMode,
+  Color customColor,
+  Brightness brightness,
+  DynamicColors? dynamicColors, {
+  required bool isTv,
+  Color? fontColor,
+}) {
   final theme = colorMode == ColorMode.yaru ? _getYaruTheme(brightness) : _getLocalSendTheme(colorMode, customColor, brightness, dynamicColors);
-  return isTv ? _withFocusRing(theme) : theme;
+  final styled = fontColor == null ? theme : withFontColor(theme, fontColor);
+  return isTv ? _withFocusRing(styled) : styled;
 }
 
 ThemeData _getLocalSendTheme(ColorMode colorMode, Color customColor, Brightness brightness, DynamicColors? dynamicColors) {
@@ -225,5 +233,37 @@ ThemeData _getYaruTheme(Brightness brightness) {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
     ),
+  );
+}
+
+// Retain the chosen hue while keeping text readable after a theme change.
+ThemeData withFontColor(ThemeData theme, Color requested) {
+  final scheme = theme.colorScheme;
+  Color readable(Color background) {
+    final base = background.computeLuminance() + .05;
+    final end = base > .23 ? Colors.black : Colors.white;
+    for (int i = 0; i < 20; i++) {
+      final color = Color.lerp(requested, end, i / 20)!;
+      final ratio = (color.computeLuminance() + .05) / base;
+      if (ratio >= 4.5 || ratio <= 1 / 4.5) return color;
+    }
+    return end;
+  }
+
+  final ink = readable(scheme.surface);
+  final text = theme.textTheme.apply(bodyColor: ink, displayColor: ink);
+  final muted = Color.lerp(ink, scheme.surface, .13)!;
+  return theme.copyWith(
+    textTheme: text,
+    colorScheme: scheme.copyWith(
+      onSurface: ink,
+      onSurfaceVariant: muted,
+      onSecondaryContainer: readable(scheme.secondaryContainer),
+      onPrimaryContainer: readable(scheme.primaryContainer),
+      onTertiaryContainer: readable(scheme.tertiaryContainer),
+    ),
+    navigationRailTheme: theme.navigationRailTheme.copyWith(selectedLabelTextStyle: text.labelLarge, unselectedLabelTextStyle: text.labelLarge),
+    listTileTheme: theme.listTileTheme.copyWith(textColor: ink),
+    appBarTheme: theme.appBarTheme.copyWith(foregroundColor: ink),
   );
 }

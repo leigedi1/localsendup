@@ -94,9 +94,6 @@ class Translations$up$en {
   /// en: 'Click to rename this device'
   String get rename => 'Click to rename this device';
 
-  /// en: 'Device name saved'
-  String get saved => 'Device name saved';
-
   /// en: 'Finish the transfer or web share before renaming.'
   String get busy => 'Finish the transfer or web share before renaming.';
 
@@ -114,9 +111,6 @@ class Translations$up$en {
 
   /// en: 'Connect with a data cable, unlock your phone and select File transfer / MTP. No tethering required.'
   String get mtpHelp => 'Connect with a data cable, unlock your phone and select File transfer / MTP. No tethering required.';
-
-  /// en: 'Browse phone'
-  String get browse => 'Browse phone';
 
   /// en: 'This folder is empty'
   String get empty => 'This folder is empty';
@@ -210,8 +204,8 @@ class Translations$up$en {
   String get privacyUpdates =>
       'Checking for updates requests the public release list from GitHub only when you click the button. The request includes no device name, account data or files.';
 
-  /// en: 'Online transfer'
-  String get online => 'Online transfer';
+  /// en: 'Online'
+  String get online => 'Online';
 
   /// en: 'Sign in'
   String get login => 'Sign in';
@@ -264,29 +258,41 @@ class Translations$up$en {
   /// en: 'Account or connection service unavailable'
   String get failedAuth => 'Account or connection service unavailable';
 
-  /// en: 'Off'
-  String get disabled => 'Off';
-
   /// en: 'Enable online transfer'
   String get connect => 'Enable online transfer';
-
-  /// en: 'Open Airhandup'
-  String get openAir => 'Open Airhandup';
 
   /// en: 'Airhandup account'
   String get account => 'Airhandup account';
 
-  /// en: 'Connection guide'
-  String get more => 'Connection guide';
-
   /// en: 'Up one level'
   String get back => 'Up one level';
 
-  /// en: 'Selected'
-  String get choose => 'Selected';
+  /// en: 'Font color'
+  String get fontColor => 'Font color';
 
-  /// en: 'Done'
-  String get finish => 'Done';
+  /// en: 'Use theme color'
+  String get resetFont => 'Use theme color';
+
+  /// en: 'Drop files here'
+  String get drop => 'Drop files here';
+
+  /// en: 'Looking for nearby devices'
+  String get scanning => 'Looking for nearby devices';
+
+  /// en: 'Connect a device'
+  String get connectUsb => 'Connect a device';
+
+  /// en: 'Choose a device'
+  String get pickUsb => 'Choose a device';
+
+  /// en: 'Connect your device with a data cable.'
+  String get plugIn => 'Connect your device with a data cable.';
+
+  /// en: 'Device information'
+  String get deviceDetails => 'Device information';
+
+  /// en: 'Recents'
+  String get records => 'Recents';
 }
 
 // Path: usb
@@ -333,9 +339,9 @@ class Translations$usb$en {
   /// en: 'USB connection changed. Reconnect and try again.'
   String get disconnected => 'USB connection changed. Reconnect and try again.';
 
-  /// en: 'Windows • Use USB4 or Thunderbolt networking, or a USB bridge with a network driver. A charging cable alone cannot link two PCs. Android • Enable USB tethering. iPhone • Install Apple Devices on Windows, trust this PC and enable Personal Hotspot. Open a compatible app on both devices. Select a nearby device marked USB or enter its IP. Link rates are estimates. See transfer progress for actual speed.'
+  /// en: 'Android · Unlock your phone and select File transfer (MTP). USB tethering also works. Windows · Use a USB4 or Thunderbolt network or a USB network bridge. iPhone · Install Apple Devices, trust this PC and enable Personal Hotspot.'
   String get guide =>
-      'Windows  •  Use USB4 or Thunderbolt networking, or a USB bridge with a network driver. A charging cable alone cannot link two PCs.\n\nAndroid  •  Enable USB tethering.\niPhone  •  Install Apple Devices on Windows, trust this PC and enable Personal Hotspot.\n\nOpen a compatible app on both devices. Select a nearby device marked USB or enter its IP. Link rates are estimates. See transfer progress for actual speed.';
+      'Android · Unlock your phone and select File transfer (MTP). USB tethering also works.\n\nWindows · Use a USB4 or Thunderbolt network or a USB network bridge.\n\niPhone · Install Apple Devices, trust this PC and enable Personal Hotspot.';
 }
 
 // Path: general

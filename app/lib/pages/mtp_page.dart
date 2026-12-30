@@ -14,7 +14,8 @@ import 'package:refena_flutter/refena_flutter.dart';
 class MtpPage extends StatefulWidget {
   final Future<List<MtpObject>> Function(String device, String parent) listObjects;
 
-  const MtpPage({this.listObjects = mtpList});
+  final MtpObject? device;
+  const MtpPage({this.device, this.listObjects = mtpList});
 
   @override
   State<MtpPage> createState() => _MtpPageState();
@@ -38,6 +39,7 @@ class _MtpPageState extends State<MtpPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.device != null) _path.add(widget.device!);
     unawaited(_list());
     _scan = Timer.periodic(const Duration(seconds: 4), (_) {
       if (_path.isEmpty && _items.isEmpty && !_busy && ModalRoute.of(context)?.isCurrent == true) unawaited(_list());

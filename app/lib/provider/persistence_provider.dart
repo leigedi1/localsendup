@@ -71,6 +71,7 @@ const _showToken = 'ls_show_token';
 const _aliasKey = 'ls_alias';
 const _themeKey = 'ls_theme'; // now called brightness
 const _colorKey = 'ls_color';
+const _fontColorKey = 'ls_font_color';
 const _customColorKey = 'ls_custom_color'; // RRGGBB hex, used by ColorMode.custom
 const _localeKey = 'ls_locale';
 const _portKey = 'ls_port';
@@ -100,6 +101,8 @@ const _whatsNewKey = 'ls_whats_new';
 final persistenceProvider = Provider<PersistenceService>((ref) {
   throw Exception('persistenceProvider not initialized');
 });
+
+final fontColorProvider = StateProvider<Color?>((ref) => ref.read(persistenceProvider).getFontColor());
 
 /// This service abstracts the persistence layer.
 class PersistenceService {
@@ -298,6 +301,19 @@ class PersistenceService {
 
   Future<void> setColorMode(ColorMode color) async {
     await _prefs.setString(_colorKey, color.name);
+  }
+
+  Color? getFontColor() {
+    final value = _prefs.getInt(_fontColorKey);
+    return value == null ? null : Color(0xff000000 | value);
+  }
+
+  Future<void> setFontColor(Color? color) async {
+    if (color == null) {
+      await _prefs.remove(_fontColorKey);
+    } else {
+      await _prefs.setInt(_fontColorKey, color.toARGB32() & 0xffffff);
+    }
   }
 
   Color getCustomColor() {

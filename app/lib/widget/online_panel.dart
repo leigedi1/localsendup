@@ -7,6 +7,7 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/util/native/airhand.dart';
+import 'package:localsend_app/widget/transport_tile.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:path/path.dart' as p;
 import 'package:refena_flutter/refena_flutter.dart' hide ChangeNotifier;
@@ -306,53 +307,59 @@ class AccountButton extends StatelessWidget {
 }
 
 class OnlinePanel extends StatelessWidget {
+  const OnlinePanel();
+  @override
+  Widget build(BuildContext context) {
+    final service = context.ref.read(_provider);
+    return ListenableBuilder(
+      listenable: service,
+      builder: (_, child) {
+        final detail =
+            service.error ??
+            (service.signingIn
+                ? t.up.auth
+                : service.enabled
+                ? (service.peers.isEmpty ? t.up.waiting : service.user ?? t.up.background)
+                : 'Airhandup  ·  ${service.user ?? t.up.login}');
+        return TransportTile(
+          icon: service.error != null ? Icons.error_outline : Icons.public_rounded,
+          title: t.up.online,
+          detail: detail,
+          trailing: service.busy
+              ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : service.signingIn || service.enabled
+              ? IconButton(
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 18,
+                  tooltip: service.signingIn ? t.general.cancel : t.up.stop,
+                  onPressed: () => service.cancel(service.signingIn),
+                  icon: const Icon(Icons.stop_circle_outlined),
+                )
+              : null,
+          onTap: service.busy
+              ? null
+              : () => service.user == null || service.enabled ? _accountDialog(context, service, online: true) : _launch(context, service, 'online'),
+        );
+      },
+    );
+  }
+}
+
+class OnlineDevices extends StatelessWidget {
   final Future<void> Function(Device, bool Function()) onDevice;
-  const OnlinePanel({required this.onDevice});
+  final Widget? empty;
+  const OnlineDevices({required this.onDevice, this.empty});
   @override
   Widget build(BuildContext context) {
     final service = context.ref.read(_provider);
     final colors = Theme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: service,
-      builder: (_, child) => Card(
-        margin: const EdgeInsets.fromLTRB(15, 6, 15, 6),
-        elevation: 0,
-        color: colors.surfaceContainerLow,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: colors.outlineVariant.withValues(alpha: .55)),
-        ),
-        child: Column(
+      builder: (_, child) {
+        if (service.peers.isEmpty) return empty ?? const SizedBox.shrink();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              leading: CircleAvatar(
-                backgroundColor: colors.tertiaryContainer,
-                foregroundColor: colors.onTertiaryContainer,
-                child: const Icon(Icons.hub_outlined),
-              ),
-              title: Text(t.up.online, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text(
-                service.error ??
-                    (service.signingIn
-                        ? t.up.auth
-                        : service.enabled
-                        ? (service.peers.isEmpty ? t.up.waiting : t.up.background)
-                        : 'Airhandup  ·  ${service.user ?? t.up.login}'),
-              ),
-              trailing: service.busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : service.signingIn
-                  ? IconButton(tooltip: t.general.cancel, onPressed: () => service.cancel(true), icon: const Icon(Icons.close))
-                  : service.enabled
-                  ? IconButton(tooltip: t.up.stop, onPressed: () => service.cancel(false), icon: const Icon(Icons.stop_circle_outlined))
-                  : const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-              onTap: service.busy
-                  ? null
-                  : () => service.user == null || service.enabled
-                        ? _accountDialog(context, service, online: true)
-                        : _launch(context, service, 'online'),
-            ),
             for (final peer in service.peers)
               ListTile(
                 leading: Icon(Icons.computer_rounded, color: peer.ready ? colors.primary : colors.outline),
@@ -373,8 +380,8 @@ class OnlinePanel extends StatelessWidget {
                     : null,
               ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

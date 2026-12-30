@@ -8,6 +8,7 @@ import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -57,6 +58,7 @@ class LocalSendApp extends StatelessWidget {
     final (themeMode, colorMode, customColor) = ref.watch(
       settingsProvider.select((settings) => (settings.theme, settings.colorMode, settings.customColor)),
     );
+    final fontColor = ref.watch(fontColorProvider);
     final dynamicColors = ref.watch(dynamicColorsProvider);
     final isTv = ref.watch(tvProvider);
     return TrayWatcher(
@@ -92,8 +94,8 @@ class LocalSendApp extends StatelessWidget {
               supportedLocales: AppLocaleUtils.supportedLocales,
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
               debugShowCheckedModeBanner: false,
-              theme: getTheme(colorMode, customColor, Brightness.light, dynamicColors, isTv: isTv),
-              darkTheme: getTheme(colorMode, customColor, Brightness.dark, dynamicColors, isTv: isTv),
+              theme: getTheme(colorMode, customColor, Brightness.light, dynamicColors, isTv: isTv, fontColor: fontColor),
+              darkTheme: getTheme(colorMode, customColor, Brightness.dark, dynamicColors, isTv: isTv, fontColor: fontColor),
               themeMode: colorMode == ColorMode.oled ? ThemeMode.dark : themeMode,
               builder: (context, child) => WindowBrightnessWatcher(child: TvTextFieldShortcuts(child: child!)),
               navigatorKey: context.read(navigationProvider).key,
