@@ -47,6 +47,7 @@
     "fastTitle": "高速直传",
     "fastDetail": "USB · Wi-Fi · 自动测速选路",
     "measuring": "正在测试直连速度…",
+    "averageSpeed": "平均 {speed}/秒",
     "wifiLan": "Wi-Fi / 局域网",
     "usbNetwork": "USB 网络共享",
     "fastHelp": "两端打开新版 localsendup 并启用 HTTPS。选择文件和附近设备后，程序会测试可用线路，大文件自动分块。中断后重新选择同一文件发送，接收方确认后可复用已校验的分块。",

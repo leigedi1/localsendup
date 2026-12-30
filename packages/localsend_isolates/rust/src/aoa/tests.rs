@@ -206,3 +206,39 @@ async fn pinned_transfer_with_three_concurrent_uploads_over_emulated_bulk_pipes(
     verify.await.unwrap();
     stop.send(()).unwrap();
 }
+
+#[cfg(target_os = "android")]
+#[test]
+fn detach_releases_busy_accessory_without_waiting_for_the_peer() {
+    use std::os::{fd::IntoRawFd, unix::net::UnixStream};
+    use std::sync::mpsc as sync;
+    use std::time::Duration;
+
+    let (local, _silent_peer) = UnixStream::pair().unwrap();
+    let port = std::sync::Arc::new(super::io::open(local.into_raw_fd(), 0).unwrap());
+    let (done, exits) = sync::channel();
+    let reader = port.clone();
+    let read_done = done.clone();
+    let read = std::thread::spawn(move || {
+        assert!(reader.read(&mut [0; 16]) < 0);
+        read_done.send(()).unwrap();
+    });
+    let writer = port.clone();
+    let write = std::thread::spawn(move || {
+        while writer.write(&[1; 16384]) {}
+        done.send(()).unwrap();
+    });
+    assert!(matches!(
+        exits.recv_timeout(Duration::from_millis(100)),
+        Err(sync::RecvTimeoutError::Timeout)
+    ));
+    port.abort();
+    for _ in 0..2 {
+        exits.recv_timeout(Duration::from_secs(1)).unwrap();
+    }
+    read.join().unwrap();
+    write.join().unwrap();
+    port.abort();
+    assert!(port.read(&mut [0; 1]) < 0);
+    assert!(!port.write(&[0]));
+}

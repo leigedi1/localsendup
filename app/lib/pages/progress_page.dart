@@ -293,7 +293,8 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                         if (route != null || chunked)
                           Text(
                             [
-                              if (route != null) '${route.usb ? 'USB' : t.up.wifiLan} · ${route.mbps.toStringAsFixed(1)} Mb/s',
+                              if (route != null) route.usb ? 'USB' : t.up.wifiLan,
+                              if (speedInBytes != null) t.up.averageSpeed(speed: speedInBytes.asReadableFileSize),
                               if (chunked) t.up.chunked,
                             ].join('  ·  '),
                             style: Theme.of(context).textTheme.bodySmall,

@@ -224,6 +224,9 @@ class Translations$up$en {
   /// en: 'Measuring direct connections…'
   String get measuring => 'Measuring direct connections…';
 
+  /// en: 'Avg. {speed}/s'
+  String averageSpeed({required Object speed}) => 'Avg. ${speed}/s';
+
   /// en: 'Wi-Fi / LAN'
   String get wifiLan => 'Wi-Fi / LAN';
 

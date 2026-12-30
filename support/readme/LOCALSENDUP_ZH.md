@@ -1,6 +1,6 @@
 # localsendup Windows 开发说明
 
-基于上游提交 `0ec50e58`，沿用 1.19.2 的传输协议、平台通道和许可证。Windows 0.0.3-beta.1 安装包使用独立的 Inno Setup 应用标识，默认在 %APPDATA%\localsendup 保存配置。与上游版本共用默认端口，不建议同时运行。安卓使用独立应用标识 me.wole110.localsendup。关于页面保留上游开源归属。开发版已移除捐赠入口，隐私说明随应用提供。
+基于上游提交 `0ec50e58`，沿用 1.19.2 的传输协议、平台通道和许可证。Windows 1.0.4 安装包使用独立的 Inno Setup 应用标识，默认在 %APPDATA%\localsendup 保存配置。与上游版本共用默认端口，不建议同时运行。安卓使用独立应用标识 me.wole110.localsendup。关于页面保留上游开源归属。开发版已移除捐赠入口，隐私说明随应用提供。
 
 ## 当前 Windows 开发版
 
@@ -45,7 +45,7 @@ cargo test --locked -p localsend --features full -p localsend-cli
 
 首次获取依赖时，如果 Flutter 已输出 `Got dependencies!`，随后仅报 `Building with plugins requires symlink support`，且已生成 `app/.flutter-plugins-dependencies`，可以直接运行上述本地构建脚本创建目录联接。
 
-## Windows 0.0.3-beta.1 安装包
+## Windows 1.0.4 安装包
 
 构建 Release 后，使用 Inno Setup 6 运行以下命令。输出位于仓库根目录的 `test` 目录中。
 
@@ -59,7 +59,7 @@ ISCC.exe .\support\scripts\localsendup_beta.iss
 
 ## Android 与 Windows 原生 USB 测试版
 
-Android ARM64 构建使用 JDK 17、SDK 36、NDK 27.3.13750724 和项目固定的 Flutter。按 Android 签名流程将密钥库保存在版本控制之外，在本地配置 `app/android/key.properties`。请妥善备份，后续升级需要相同签名。进入 app 执行 `flutter build apk --release --split-per-abi --target-platform android-arm64`。
+Android ARM64 构建使用 JDK 17、SDK 36、NDK 27.3.13750724 和项目固定的 Flutter。按 Android 签名流程将密钥库保存在版本控制之外，在本地配置 `app/android/key.properties`。请妥善备份，后续升级需要相同签名。进入 app 执行 `flutter build apk --release --target-platform android-arm64 --build-name=1.0.4 --build-number=10014 --split-debug-info=build/symbols/android --no-pub`。
 
 USB 配件端点通过分帧把并发流送入应用内的双向 TLS 服务。只开放设备信息、测速、准备、上传与取消请求。访问网页和控制窗口的接口不会经 USB 暴露。握手和驱动条件详见[传输说明](../../README.md)。并发流与无效帧的回归测试可在项目根目录执行 `cargo test --locked -p rust_lib_localsend_app aoa::`，物理设备测试默认跳过。要验证物理连接，请在双方关闭 Wi-Fi 和 USB 网络共享后传输测试文件，逐端核对文件长度与 SHA-256。结束后重新插线验证 MTP。
 

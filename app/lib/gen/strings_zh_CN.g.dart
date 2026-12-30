@@ -201,6 +201,8 @@ class _Translations$up$zh_CN extends Translations$up$en {
   @override
   String get measuring => '正在测试直连速度…';
   @override
+  String averageSpeed({required Object speed}) => '平均 ${speed}/秒';
+  @override
   String get wifiLan => 'Wi-Fi / 局域网';
   @override
   String get usbNetwork => 'USB 网络共享';

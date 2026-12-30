@@ -51,14 +51,14 @@ class MainActivity : FlutterActivity() {
     /// replay them through the regular plugin path.
     private val pendingShareIntents = mutableListOf<Intent>()
     private var shareIntentReady = false
-    private var lastRequestedAccessory: String? = null
+    private var requestedForAttachment = false
     private var mainChannel: MethodChannel? = null
     private var usbReceiver: BroadcastReceiver? = null
     private lateinit var onlineAccount: OnlineAccount
 
     override fun onNewIntent(intent: Intent) {
         if (intent.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED) {
-            lastRequestedAccessory = null
+            requestedForAttachment = false
             runOnUiThread { mainChannel?.invokeMethod("usbAccessoryEvent", "attached") }
         }
         if (!shareIntentReady && (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE)) {
@@ -103,25 +103,29 @@ class MainActivity : FlutterActivity() {
         val device = usb.accessoryList?.firstOrNull {
             it.manufacturer == "localsendup" && it.model == "localsendup USB" && it.version == "1.0"
         } ?: run {
-            lastRequestedAccessory = null
+            requestedForAttachment = false
             return -1
         }
-        val key = "${device.manufacturer}|${device.model}|${device.version}|${device.serial.orEmpty()}"
+        // Accessory serial numbers are permission protected on Android 10+.
+        // The permission belongs to this attachment, even when reconnecting
+        // the same accessory. Never read its serial to deduplicate prompts.
         if (!usb.hasPermission(device)) {
-            if (ask || lastRequestedAccessory != key) {
-                lastRequestedAccessory = key
+            if (!requestedForAttachment || ask) {
                 val intent = Intent("$packageName.USB_ACCESS").setPackage(packageName)
-                val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-                } else {
-                    PendingIntent.FLAG_UPDATE_CURRENT
+                val permission = PendingIntent.getBroadcast(
+                    this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                requestedForAttachment = true
+                try {
+                    usb.requestPermission(device, permission)
+                } catch (_: SecurityException) {
+                    // Leave an explicit retry available if the OS blocked the prompt.
+                    return -8
                 }
-                val permission = PendingIntent.getBroadcast(this, 0, intent, flags)
-                usb.requestPermission(device, permission)
             }
             return -8
         }
-        lastRequestedAccessory = null
+        requestedForAttachment = false
         return try {
             usb.openAccessory(device)?.use { it.detachFd() } ?: -2
         } catch (_: SecurityException) {
@@ -145,18 +149,17 @@ class MainActivity : FlutterActivity() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 when (intent?.action) {
                     UsbManager.ACTION_USB_ACCESSORY_DETACHED -> {
-                        lastRequestedAccessory = null
+                        requestedForAttachment = false
                         runOnUiThread { mainChannel?.invokeMethod("usbAccessoryEvent", "detached") }
                     }
                     UsbManager.ACTION_USB_ACCESSORY_ATTACHED -> {
-                        lastRequestedAccessory = null
+                        requestedForAttachment = false
                         runOnUiThread { mainChannel?.invokeMethod("usbAccessoryEvent", "attached") }
                     }
                     "$packageName.USB_ACCESS" -> {
-                        val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
-                        if (granted) {
-                            runOnUiThread { mainChannel?.invokeMethod("usbAccessoryEvent", "permission") }
-                        }
+                        // An immutable callback only wakes the monitor. Check the
+                        // live permission in UsbManager, including after a denial.
+                        mainChannel?.invokeMethod("usbAccessoryEvent", "permission")
                     }
                 }
             }
@@ -177,7 +180,7 @@ class MainActivity : FlutterActivity() {
                 "isAccessoryAttached" -> {
                     val usb = getSystemService(Context.USB_SERVICE) as? UsbManager
                     val attached = usb?.accessoryList?.any {
-                        it.manufacturer == "localsendup" && it.model == "localsendup USB" && it.version == "1.0"
+                        it.manufacturer == "localsendup" && it.model == "localsendup USB" && it.version == "1.0" && usb.hasPermission(it)
                     } == true
                     result.success(attached)
                 }

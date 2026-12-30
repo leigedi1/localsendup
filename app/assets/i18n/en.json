@@ -47,6 +47,7 @@
     "fastTitle": "High-speed transfer",
     "fastDetail": "USB · Wi-Fi · Automatic route selection",
     "measuring": "Measuring direct connections…",
+    "averageSpeed": "Avg. {speed}/s",
     "wifiLan": "Wi-Fi / LAN",
     "usbNetwork": "USB tethering",
     "fastHelp": "Open the latest localsendup with HTTPS enabled on both devices. Select files and a nearby device to test available routes. Large files use parallel chunks. After an interruption, resend the same file to reuse verified chunks once accepted.",

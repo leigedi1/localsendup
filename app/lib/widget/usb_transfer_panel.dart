@@ -15,6 +15,9 @@ import 'package:refena_flutter/refena_flutter.dart';
 typedef UsbTargets = ({List<MtpObject> phones, List<UsbLink> links});
 
 Future<UsbTargets> _probe(Ref ref) async {
+  // Resolve the native interface before choosing a sole MTP target. The
+  // periodic monitor may have run before Windows finished loading WinUSB.
+  await ref.read(aoaMonitorProvider).refresh(retrySaved: true);
   final refresh = ref.read(usbMonitorProvider).refresh(force: true);
   List<MtpObject> phones;
   try {
@@ -46,7 +49,13 @@ class UsbTransferPanel extends StatelessWidget {
     );
     if (!context.mounted) return;
     if (target is MtpObject) {
-      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MtpPage(device: target)));
+      final monitor = ref.read(aoaMonitorProvider);
+      monitor.setUsingMtp(true);
+      try {
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MtpPage(device: target)));
+      } finally {
+        monitor.setUsingMtp(false);
+      }
     } else if (target is UsbLink) {
       await onConnect(target);
     }

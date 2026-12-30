@@ -4,8 +4,12 @@ const fs = require('node:fs');
 const sharp = require('sharp');
 const { execFileSync } = require('node:child_process');
 
-const segment = 'M-28 -94 Q0 -102 28 -94 Q24 -81 13 -82 Q0 -83 -13 -82 Q-24 -81 -28 -94Z';
-const mark = '<circle r="53"/>' + Array.from({ length: 8 }, (_, i) =>
+// The arrow is cut from the disc so adaptive and monochrome icons keep
+// the same silhouette on both light and dark backgrounds.
+const segment = 'M-30 -96 Q0 -106 30 -96 C27 -85 21 -80 10 -81 Q0 -82 -10 -81 C-21 -80 -27 -85 -30 -96Z';
+const disc = 'M0 -62 A62 62 0 1 1 0 62 A62 62 0 1 1 0 -62Z';
+const arrow = 'M-7 -36 Q0 -43 7 -36 L35 -8 Q40 -3 36 3 L31 8 Q26 13 21 8 L11 -2 V29 Q11 36 4 36 H-4 Q-11 36 -11 29 V-2 L-21 8 Q-26 13 -31 8 L-36 3 Q-40 -3 -35 -8Z';
+const mark = '<path fill-rule="evenodd" d="' + disc + arrow + '"/>' + Array.from({ length: 8 }, (_, i) =>
   '<path transform="rotate(' + i * 45 + ')" d="' + segment + '"/>').join('');
 const round = '<circle r="125" fill="white"/>';
 const tile = '<rect x="-103" y="-103" width="206" height="206" rx="47" fill="white"/>';
@@ -96,6 +100,7 @@ async function main() {
   ];
   const files = execFileSync('git', ['ls-files', '-z', ...targets], { encoding: 'utf8' });
   for (const file of files.split('\0').filter(Boolean)) await png(file);
+  fs.writeFileSync('support/download/logo.png', await render(512, 512, '', 1).toBuffer());
   const windows = await ico();
   for (const file of ['app/assets/img/logo.ico', 'app/assets/packaging/logo.ico', 'app/windows/runner/resources/app_icon.ico']) {
     fs.writeFileSync(file, windows);

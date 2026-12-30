@@ -88,7 +88,14 @@ Future<Device?> identifyAccessory(int port, StoredSecurityContext identity) asyn
 class AoaMonitor {
   final Ref ref;
   Timer? _timer;
-  bool _busy = false;
+  Completer<void>? _active;
+  int _generation = 0;
+  bool _usingMtp = false;
+  final Future<(int, int)> Function(int) _windowsScan;
+  final bool _windows;
+  final DateTime Function() _now;
+  int _tries = 0;
+  DateTime? _retryAt;
   bool _disposed = false;
   int _attempted = 0;
   int _pending = 0;
@@ -96,7 +103,36 @@ class AoaMonitor {
   int _probingPort = 0;
   DateTime? _switched;
   static const _saved = 'aoa_auto_device_v1';
-  AoaMonitor(this.ref);
+  AoaMonitor(this.ref, {Future<(int, int)> Function(int)? windowsScan, DateTime Function() now = DateTime.now})
+    : _windows = windowsScan != null || Platform.isWindows,
+      _windowsScan = windowsScan ?? _scanWindows,
+      _now = now;
+
+  void _resetAttempts() {
+    _attempted = 0;
+    _tries = 0;
+    _retryAt = null;
+    _switched = null;
+    _pending = 0;
+  }
+
+  // An explicit MTP choice owns the connection until the browser closes.
+  void setUsingMtp(bool value) {
+    _usingMtp = value;
+    if (value) {
+      _retryAt = null;
+      _tries = 4;
+    }
+  }
+
+  void _invalidate() {
+    _generation++;
+    _failures = 0;
+    _probingPort = 0;
+    _resetAttempts();
+    _stopNative();
+  }
+
   void _stopNative() {
     try {
       _library().lookupFunction<Void Function(), void Function()>('lsu_aoa_stop')();
@@ -110,12 +146,10 @@ class AoaMonitor {
       setUsbAccessoryEventHandler((event) {
         if (_disposed) return;
         if (event == 'detached') {
-          _stopNative();
-          _failures = 0;
-          _probingPort = 0;
+          _invalidate();
           _publish(0, 0);
         }
-        unawaited(refresh());
+        unawaited(refresh(event: true));
       });
     }
     unawaited(refresh());
@@ -126,7 +160,7 @@ class AoaMonitor {
     _disposed = true;
     _timer?.cancel();
     if (Platform.isAndroid) setUsbAccessoryEventHandler(null);
-    _stopNative();
+    _invalidate();
   }
 
   void _publish(int status, int key, [Device? peer]) {
@@ -136,85 +170,89 @@ class AoaMonitor {
     ref.notifier(aoaProvider).setState((_) => (status: status, peer: peer, candidate: key));
   }
 
-  Future<void> refresh({bool approve = false}) async {
-    if (approve && _busy) {
-      // A tap while the two-second status check finishes must not be lost.
-      for (int n = 0; n < 30 && _busy && !_disposed; n++) {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
+  Future<void> refresh({bool approve = false, bool retrySaved = false, bool event = false}) async {
+    if (_disposed) return;
+    // Coalesce timer ticks. Wait for a real scan to finish on explicit actions
+    // instead of silently dropping the tap after 1.5s during a TLS probe.
+    final requestedKey = approve ? ref.read(aoaProvider).candidate : 0;
+    final generation = _generation;
+    bool stale() => _disposed || generation != _generation;
+    while (_active != null) {
+      if (!approve && !retrySaved && !event) return;
+      await _active!.future;
+      if (stale()) return;
     }
-    if (_busy || _disposed) return;
-    _busy = true;
+    final active = _active = Completer<void>();
     try {
       final prev = ref.read(aoaProvider);
-      var (status, key) = Platform.isWindows ? await _scanWindows(0) : _scan(-1, 0);
-      if (_disposed) return;
+      var (status, key) = _windows ? await _windowsScan(0) : _scan(-1, 0);
+      if (stale()) return;
       if (Platform.isAndroid) {
-        if (status > 0 && !await isUsbAccessoryAttached()) {
-          _stopNative();
-          status = 0;
+        if (status > 0) {
+          final attached = await isUsbAccessoryAttached();
+          if (stale()) return;
+          if (!attached) {
+            _stopNative();
+            status = 0;
+          }
         }
         if (status == 0) {
           final fd = await openUsbAccessory(ask: approve);
           if (fd >= 0) {
+            // Pass ownership to Rust even when detach raced the channel reply.
             (status, key) = _scan(fd, 0);
+            if (stale()) _stopNative();
           } else if (fd != -1) {
             status = fd;
           }
         }
       }
-      if (Platform.isWindows) {
-        if (prev.peer != null && status <= 0) {
-          _attempted = 0;
-          _switched = null;
-          _pending = 0;
-        }
-        if (approve) {
-          _switched = null;
-          _attempted = 0;
-        }
-      }
-      if (Platform.isWindows && status == -1 && key > 0) {
-        final prefs = await SharedPreferences.getInstance();
-        if (_disposed) return;
-        final switching = _switched != null && DateTime.now().difference(_switched!) < const Duration(seconds: 12);
-        if (switching && prev.status == -4 && !approve) {
-          _publish(-4, 0);
-          return;
-        }
-        if (_switched != null && !switching) {
-          _switched = null;
-        }
-        if (approve || (_attempted != key && prefs.getInt(_saved) == key)) {
-          _attempted = key;
-          _pending = key;
-          (status, key) = await _scanWindows(key);
-          if (status == -4) {
-            _switched = DateTime.now();
-          } else {
-            _pending = 0;
-          }
-        } else if (_attempted == key && prev.candidate == key && prev.status < -1 && prev.status != -4) {
-          status = prev.status;
-        }
-      }
-      if (status == 0) {
-        if (_switched != null && DateTime.now().difference(_switched!) < const Duration(seconds: 12)) {
+      if (stale()) return;
+      if (_windows) {
+        if (prev.peer != null && status <= 0) _resetAttempts();
+        final now = _now();
+        // Switching normally removes the old interface for a few seconds.
+        // Never send a second switch request while that one is in flight.
+        if (_switched != null && now.difference(_switched!) < const Duration(seconds: 12) && (status == 0 || (status == -1 && key == _attempted))) {
           _publish(-4, 0);
           return;
         }
         _switched = null;
-        _attempted = 0;
-        _pending = 0;
+        if (status == -1 && key > 0) {
+          if (_attempted != key) _resetAttempts();
+          final prefs = await SharedPreferences.getInstance();
+          if (stale()) return;
+          final remembered = prefs.getInt(_saved) == key;
+          final manual = approve && requestedKey == key;
+          final retry = _tries < 4 && (_retryAt == null || !now.isBefore(_retryAt!));
+          if (!_usingMtp && (manual || (remembered && (retrySaved || retry)))) {
+            if (manual || retrySaved) _tries = 0;
+            _attempted = key;
+            _tries++;
+            _pending = key;
+            // Disable the MTP choice as soon as switching starts. WinUSB may
+            // already have disconnected that interface by the time it returns.
+            _publish(-4, 0);
+            (status, key) = await _windowsScan(key);
+            if (stale()) return;
+            _retryAt = _now().add(Duration(seconds: 1 << _tries));
+            if (status == -4) {
+              _switched = _now();
+            } else if (status <= 0) {
+              _pending = 0;
+            }
+          } else if (_attempted == key && prev.candidate == key && (prev.status == -2 || prev.status == -3)) {
+            status = prev.status;
+          }
+        }
+        if (status == 0 || status == -5 || status == -6 || status == -7) _resetAttempts();
       }
-      if (status == -5 || status == -6) _pending = 0;
       if (status <= 0) {
         _failures = 0;
         _probingPort = 0;
         _publish(status, status == -4 ? 0 : key);
         return;
       }
-      _switched = null;
       if (prev.peer?.port == status) return;
       if (_probingPort != status) {
         _probingPort = status;
@@ -225,20 +263,22 @@ class AoaMonitor {
       try {
         device = await identifyAccessory(status, ref.read(securityProvider));
       } catch (_) {}
-      if (_disposed) return;
+      if (stale()) return;
       if (device == null) {
         if (++_failures >= 15) _publish(-3, 0);
         return;
       }
       _publish(status, 0, device);
-      if (Platform.isWindows && _pending > 0) {
-        await (await SharedPreferences.getInstance()).setInt(_saved, _pending);
-        _pending = 0;
+      if (_windows && _pending > 0) {
+        final prefs = await SharedPreferences.getInstance();
+        if (!stale() && _pending > 0) await prefs.setInt(_saved, _pending);
+        if (!stale()) _resetAttempts();
       }
     } catch (_) {
-      _publish(-3, 0);
+      if (!stale()) _publish(-3, _attempted);
     } finally {
-      _busy = false;
+      _active = null;
+      active.complete();
     }
   }
 
