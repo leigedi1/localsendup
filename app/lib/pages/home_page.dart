@@ -97,6 +97,7 @@ class _HomePageState extends State<HomePage> with Refena {
       if (mounted && Platform.isAndroid) {
         final prefs = await SharedPreferences.getInstance();
         if (!mounted) return;
+        setState(() => _collapsed ??= prefs.getBool('up_collapsed'));
         final monitor = ref.read(usbMonitorProvider);
         monitor.start();
         _monitor = monitor;
@@ -156,8 +157,9 @@ class _HomePageState extends State<HomePage> with Refena {
         builder: (sizingInformation) {
           final windows = Theme.of(context).platform == TargetPlatform.windows;
           final android = Theme.of(context).platform == TargetPlatform.android;
+          final isTv = context.watch(tvProvider);
           final width = MediaQuery.sizeOf(context).width;
-          final isTablet = android && sizingInformation.isTablet;
+          final isTablet = android && !isTv && sizingInformation.isTablet;
           final useSmoothRail = windows || isTablet;
           final mobile = !useSmoothRail && sizingInformation.isMobile;
           final expanded = windows

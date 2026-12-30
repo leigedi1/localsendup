@@ -66,6 +66,9 @@ android {
         buildConfigField "String", "ONLINE_ENDPOINT", "\"${onlineEndpoint}\""
         buildConfigField "String", "ONLINE_HUB", "\"${onlineHub}\""
         buildConfigField "String", "ONLINE_PIN", "\"${onlinePin}\""
+        ndk {
+            abiFilters "arm64-v8a"
+        }
     }
 
     signingConfigs {
@@ -96,6 +99,12 @@ android {
     }
 
     // Required by F-Droid
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     dependenciesInfo {
         // Disables dependency metadata when building APKs.
         includeInApk = false

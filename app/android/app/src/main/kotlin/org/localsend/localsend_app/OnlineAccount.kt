@@ -65,12 +65,18 @@ class OnlineAccount(context: Context) {
     }
 
     @Volatile
+    private var loaded = false
+
+    @Volatile
     private var token: String = ""
 
     @Volatile
     private var userJson: JSONObject? = null
 
-    init {
+    @Synchronized
+    private fun ensureLoaded() {
+        if (loaded) return
+        loaded = true
         load()
     }
 
@@ -155,7 +161,10 @@ class OnlineAccount(context: Context) {
             .put("user", newUser)
         val tmp = File(file.parentFile, "${file.name}.tmp")
         tmp.writeText(o.toString(), Charsets.UTF_8)
-        tmp.renameTo(file)
+        if (!tmp.renameTo(file)) {
+            file.writeText(o.toString(), Charsets.UTF_8)
+            tmp.delete()
+        }
     }
 
     private fun request(method: String, path: String, body: JSONObject? = null, bearer: String = token): JSONObject {
@@ -184,7 +193,9 @@ class OnlineAccount(context: Context) {
                 val msg = runCatching { JSONObject(text).getString("error") }.getOrNull() ?: "请求失败 ($code)"
                 throw OnlineHttpException(code, msg)
             }
-            return JSONObject(text)
+            return runCatching { JSONObject(text) }.getOrElse {
+                throw OnlineHttpException(code, "服务返回格式异常")
+            }
         } finally {
             conn.disconnect()
         }
@@ -201,6 +212,7 @@ class OnlineAccount(context: Context) {
     )
 
     fun status(): Map<String, Any?> {
+        ensureLoaded()
         if (!configured) return statusMap(null)
         val currentToken = token
         if (currentToken.isEmpty()) return statusMap(null)
@@ -218,6 +230,7 @@ class OnlineAccount(context: Context) {
     }
 
     fun login(account: String, password: String): Map<String, Any?> {
+        ensureLoaded()
         val body = JSONObject().put("account", account.trim()).put("password", password)
         val res = request("POST", "/api/auth/login", body, "")
         val newToken = res.getString("token")
@@ -227,6 +240,7 @@ class OnlineAccount(context: Context) {
     }
 
     fun register(username: String, password: String, email: String): Map<String, Any?> {
+        ensureLoaded()
         val body = JSONObject().put("username", username.trim()).put("password", password)
         if (email.trim().isNotEmpty()) body.put("email", email.trim())
         val res = request("POST", "/api/auth/register", body, "")
@@ -237,6 +251,7 @@ class OnlineAccount(context: Context) {
     }
 
     fun logout(): Map<String, Any?> {
+        ensureLoaded()
         val currentToken = token
         persist("", null)
         if (currentToken.isNotEmpty() && configured) {
@@ -246,6 +261,7 @@ class OnlineAccount(context: Context) {
     }
 
     fun publishOffer(offerJson: String?): String {
+        ensureLoaded()
         val currentToken = token
         if (currentToken.isEmpty()) throw OnlineHttpException(401, "未登录")
         val body = JSONObject()

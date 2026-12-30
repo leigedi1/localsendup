@@ -143,6 +143,15 @@ class AoaMonitor {
       if (Platform.isWindows && status == -1 && key > 0) {
         final prefs = await SharedPreferences.getInstance();
         if (_disposed) return;
+        final switching = _switched != null && DateTime.now().difference(_switched!) < const Duration(seconds: 12);
+        if (switching && prev.status == -4) {
+          _publish(-4, 0);
+          return;
+        }
+        if (_switched != null && !switching) {
+          _switched = null;
+          _attempted = 0;
+        }
         if ((approve && key == prev.candidate) || (_attempted != key && prefs.getInt(_saved) == key)) {
           _attempted = key;
           _pending = key;
@@ -152,7 +161,7 @@ class AoaMonitor {
           } else {
             _pending = 0;
           }
-        } else if (_attempted == key && prev.candidate == key && prev.status < -1) {
+        } else if (_attempted == key && prev.candidate == key && prev.status < -1 && prev.status != -4) {
           status = prev.status;
         }
       }
@@ -166,7 +175,9 @@ class AoaMonitor {
       }
       if (status == -5 || status == -6) _pending = 0;
       if (status <= 0) {
-        _publish(status, key);
+        _failures = 0;
+        _probingPort = 0;
+        _publish(status, status == -4 ? 0 : key);
         return;
       }
       if (prev.peer?.port == status) return;
@@ -174,14 +185,14 @@ class AoaMonitor {
         _probingPort = status;
         _failures = 0;
       }
-      if (_failures < 3) _publish(-4, 0);
+      if (_failures < 15) _publish(-4, 0);
       Device? device;
       try {
         device = await identifyAccessory(status, ref.read(securityProvider));
       } catch (_) {}
       if (_disposed) return;
       if (device == null) {
-        if (++_failures >= 3) _publish(-3, 0);
+        if (++_failures >= 15) _publish(-3, 0);
         return;
       }
       _publish(status, 0, device);

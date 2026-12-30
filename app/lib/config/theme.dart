@@ -6,7 +6,6 @@ import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/dynamic_colors.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:yaru/yaru.dart' as yaru;
 
 final _borderRadius = BorderRadius.circular(5);
 
@@ -197,8 +196,11 @@ ColorScheme _determineColorScheme(ColorMode mode, Color customColor, Brightness 
 }
 
 ThemeData _getYaruTheme(Brightness brightness) {
-  final baseTheme = brightness == Brightness.light ? yaru.yaruLight : yaru.yaruDark;
-  final colorScheme = baseTheme.colorScheme;
+  final colorScheme = ColorScheme.fromSeed(
+    seedColor: const Color(0xFFE95420),
+    brightness: brightness,
+  );
+  final baseTheme = ThemeData(colorScheme: colorScheme, useMaterial3: true);
 
   final lightInputBorder = OutlineInputBorder(
     borderSide: BorderSide(color: colorScheme.secondaryContainer),

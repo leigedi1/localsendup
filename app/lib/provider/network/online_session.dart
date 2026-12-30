@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -138,6 +139,7 @@ class OnlineSession extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (Platform.isAndroid) rustOnlineStop();
     _reset(logout: true);
     super.dispose();
   }
@@ -246,6 +248,7 @@ class OnlineSession extends ChangeNotifier {
   String _androidPin = '';
   bool _androidConfigured = false;
   DateTime? _lastPublish;
+  String? _lastOfferJson;
   bool _androidPublishing = false;
 
   Future<void> androidRestore() async {
@@ -275,8 +278,12 @@ class OnlineSession extends ChangeNotifier {
       _account = st.account;
       user = st.username;
       return null;
+    } on PlatformException catch (e) {
+      final msg = e.message ?? t.up.failedAuth;
+      error = msg;
+      return msg;
     } catch (e) {
-      final msg = e.toString().replaceFirst(RegExp(r'^PlatformException\([^,]+,\s*'), '').replaceFirst(RegExp(r',.*\)$'), '');
+      final msg = e.toString();
       error = msg;
       return msg;
     } finally {
@@ -297,8 +304,12 @@ class OnlineSession extends ChangeNotifier {
       _account = st.account;
       user = st.username;
       return null;
+    } on PlatformException catch (e) {
+      final msg = e.message ?? t.up.failedAuth;
+      error = msg;
+      return msg;
     } catch (e) {
-      final msg = e.toString().replaceFirst(RegExp(r'^PlatformException\([^,]+,\s*'), '').replaceFirst(RegExp(r',.*\)$'), '');
+      final msg = e.toString();
       error = msg;
       return msg;
     } finally {
@@ -323,7 +334,9 @@ class OnlineSession extends ChangeNotifier {
     _timer?.cancel();
     _timer = null;
     _lastPublish = null;
+    _lastOfferJson = null;
     _generation++;
+    final generation = _generation;
     peers = [];
     enabled = false;
     error = null;
@@ -342,6 +355,7 @@ class OnlineSession extends ChangeNotifier {
     }
     if (!_androidConfigured || _androidHub.isEmpty) {
       await androidRestore();
+      if (generation != _generation) return;
     }
     if (user == null || _account == null) {
       error = t.up.auth;
@@ -393,27 +407,31 @@ class OnlineSession extends ChangeNotifier {
       }
       peers = snap.peers;
       final now = DateTime.now();
-      if (snap.offer != null && !_androidPublishing && (_lastPublish == null || now.difference(_lastPublish!) >= const Duration(seconds: 6))) {
-        _androidPublishing = true;
-        _lastPublish = now;
-        try {
-          final res = await androidOnlinePublish(snap.offer);
-          if (generation == _generation) {
-            rustOnlineSetPeers(res.peers);
-            enabled = true;
-            error = null;
-          }
-        } catch (e) {
-          if (generation == _generation) {
-            if (e.toString().contains('unauthorized:')) {
-              await androidLogout();
-              error = t.up.auth;
-            } else {
-              error = t.up.failedAuth;
+      if (snap.offer != null && !_androidPublishing) {
+        final offerKey = jsonEncode(snap.offer);
+        if (offerKey != _lastOfferJson || _lastPublish == null || now.difference(_lastPublish!) >= const Duration(seconds: 6)) {
+          _androidPublishing = true;
+          _lastPublish = now;
+          try {
+            final res = await androidOnlinePublish(snap.offer);
+            if (generation == _generation) {
+              _lastOfferJson = offerKey;
+              rustOnlineSetPeers(res.peers);
+              enabled = true;
+              error = null;
             }
+          } catch (e) {
+            if (generation == _generation) {
+              if (e.toString().contains('unauthorized:')) {
+                await androidLogout();
+                error = t.up.auth;
+              } else {
+                error = t.up.failedAuth;
+              }
+            }
+          } finally {
+            _androidPublishing = false;
           }
-        } finally {
-          _androidPublishing = false;
         }
       }
       notifyListeners();

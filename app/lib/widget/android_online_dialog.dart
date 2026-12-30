@@ -24,6 +24,7 @@ class _AndroidAccountDialogState extends State<_AndroidAccountDialog> {
   final _emailController = TextEditingController();
   bool _registerMode = false;
   bool _submitting = false;
+  bool _acting = false;
   bool _obscure = true;
   String? _localError;
 
@@ -98,20 +99,34 @@ class _AndroidAccountDialogState extends State<_AndroidAccountDialog> {
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context), child: Text(t.general.close)),
+              TextButton(onPressed: _acting ? null : () => Navigator.pop(context), child: Text(t.general.close)),
               TextButton(
-                onPressed: () async {
-                  await service.androidLogout();
-                  if (context.mounted) Navigator.pop(context);
-                },
+                onPressed: _acting
+                    ? null
+                    : () async {
+                        setState(() => _acting = true);
+                        try {
+                          await service.androidLogout();
+                          if (context.mounted) Navigator.pop(context);
+                        } finally {
+                          if (mounted) setState(() => _acting = false);
+                        }
+                      },
                 child: Text(t.up.signout),
               ),
               FilledButton(
-                onPressed: () async {
-                  final next = !service.enabled && !service.connecting;
-                  await service.androidSetOnline(next);
-                  if (context.mounted) Navigator.pop(context);
-                },
+                onPressed: _acting
+                    ? null
+                    : () async {
+                        setState(() => _acting = true);
+                        try {
+                          final next = !service.enabled && !service.connecting;
+                          await service.androidSetOnline(next);
+                          if (context.mounted && service.error == null) Navigator.pop(context);
+                        } finally {
+                          if (mounted) setState(() => _acting = false);
+                        }
+                      },
                 child: Text(service.enabled || service.connecting ? t.up.stop : t.up.connect),
               ),
             ],

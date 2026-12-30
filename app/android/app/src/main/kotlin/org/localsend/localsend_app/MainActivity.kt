@@ -48,9 +48,13 @@ class MainActivity : FlutterActivity() {
     /// replay them through the regular plugin path.
     private val pendingShareIntents = mutableListOf<Intent>()
     private var shareIntentReady = false
+    private var lastRequestedAccessory: String? = null
     private lateinit var onlineAccount: OnlineAccount
 
     override fun onNewIntent(intent: Intent) {
+        if (intent.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED) {
+            lastRequestedAccessory = null
+        }
         if (!shareIntentReady && (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE)) {
             pendingShareIntents.add(intent)
             return
@@ -85,15 +89,26 @@ class MainActivity : FlutterActivity() {
         val usb = getSystemService(Context.USB_SERVICE) as? UsbManager ?: return -1
         val device = usb.accessoryList?.firstOrNull {
             it.manufacturer == "localsendup" && it.model == "localsendup USB" && it.version == "1.0"
-        } ?: return -1
+        } ?: run {
+            lastRequestedAccessory = null
+            return -1
+        }
+        val key = "${device.manufacturer}|${device.model}|${device.version}|${device.serial.orEmpty()}"
         if (!usb.hasPermission(device)) {
-            if (ask) {
+            if (ask || lastRequestedAccessory != key) {
+                lastRequestedAccessory = key
                 val intent = Intent("$packageName.USB_ACCESS").setPackage(packageName)
-                val permission = PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+                val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                } else {
+                    PendingIntent.FLAG_UPDATE_CURRENT
+                }
+                val permission = PendingIntent.getBroadcast(this, 0, intent, flags)
                 usb.requestPermission(device, permission)
             }
             return -8
         }
+        lastRequestedAccessory = null
         return usb.openAccessory(device)?.use { it.detachFd() } ?: -2
     }
 

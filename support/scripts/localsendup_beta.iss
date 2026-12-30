@@ -64,7 +64,6 @@ Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#ExeName}"
 Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"
 
 [Run]
-Filename: "{app}\driver\lsu_aoa_driver.exe"; Parameters: "--install"; Verb: "runas"; Flags: shellexec waituntilterminated skipifsilent; Check: NeedsAoaDriver
 Filename: "{app}\{#ExeName}"; Flags: nowait skipifsilent; WorkingDir: "{app}"
 
 [Code]
@@ -130,19 +129,16 @@ begin
   MsgId := RegisterWindowMessageW('localsendup_shutdown_request');
   if MsgId <> 0 then
     PostMessageW(HWND_BROADCAST, MsgId, 0, 0);
-  // Give the running app up to 2.5s to exit gracefully.
-  for I := 0 to 9 do
+  // Give the running app up to 2s to exit gracefully.
+  for I := 0 to 7 do
   begin
-    if FindWindowByClassName('FLUTTER_RUNNER_WIN32_WINDOW') = 0 then
+    if FindWindowByWindowName('{#AppName}') = 0 then
       Break;
     Sleep(250);
   end;
-  // Fallback force-close only if the window/process is still lingering.
-  if FindWindowByClassName('FLUTTER_RUNNER_WIN32_WINDOW') <> 0 then
-  begin
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM {#ExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Sleep(400);
-  end;
+  // Always ensure no minimized/unloading process holds locked DLLs.
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM {#ExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(300);
   Result := '';
 end;
 
@@ -153,6 +149,16 @@ begin
   Result := True;
   if Exec(ExpandConstant('{app}\driver\lsu_aoa_driver.exe'), '--check', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     Result := (ResultCode <> 0);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+begin
+  if (CurStep = ssPostInstall) and (not WizardSilent) and NeedsAoaDriver then
+  begin
+    ShellExec('runas', ExpandConstant('{app}\driver\lsu_aoa_driver.exe'), '--install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end;
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);

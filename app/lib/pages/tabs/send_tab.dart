@@ -129,10 +129,11 @@ class SendLayout extends StatelessWidget {
                 : null;
             final gap = short ? 10.0 : 16.0;
             final pad = small ? 12.0 : 28.0;
-            final columns = pickerOptions.length > 4 && size.maxWidth < 550 ? 3 : pickerOptions.length;
+            final tabletSplit = android && size.maxWidth >= 820;
+            final selectionWidth = tabletSplit ? 340.0 : size.maxWidth;
+            final columns = pickerOptions.length > 4 && selectionWidth < 550 ? 3 : pickerOptions.length;
             final buttonHeight = short ? 60.0 : 78.0;
             final compact = size.maxHeight < 360;
-            final tabletSplit = android && size.maxWidth >= 820;
             final selectionSection = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,

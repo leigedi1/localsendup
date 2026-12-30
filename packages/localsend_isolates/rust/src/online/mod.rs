@@ -120,6 +120,7 @@ struct PeerRow {
 
 #[derive(Debug, Clone, Default)]
 struct SharedState {
+    session_id: u64,
     running: bool,
     state: &'static str,
     offer: Option<Offer>,
@@ -243,42 +244,27 @@ fn skip_cbor(buf: &[u8], pos: &mut usize) -> Result<()> {
     }
 }
 
-/// Decodes `std::net::SocketAddr` from minicbor's standard encoding:
-/// array(2) [ bytes(4 or 16) | [major 0 tag, bytes], port(u16) ]
-/// or array(2) [ array(2)[tag, bytes], port ] depending on minicbor std impl.
-fn decode_cbor_sockaddr(buf: &[u8], pos: &mut usize) -> Result<SocketAddr> {
+/// Decodes `std::net::SocketAddr` from minicbor 2.3.1's standard encoding:
+/// `array(2) [ variant(0=V4 | 1=V6), array(2) [ bytes(4 | 16), port(u16) ] ]`.
+pub(crate) fn decode_cbor_sockaddr(buf: &[u8], pos: &mut usize) -> Result<SocketAddr> {
     let (major, len) = read_cbor_head(buf, pos)?;
-    ensure!(major == 4 && len == 2, "expected SocketAddr array(2)");
-    let (m0, v0) = read_cbor_head(buf, pos)?;
-    let ip: IpAddr = match (m0, v0) {
-        (2, 4) => {
-            let s = buf.get(*pos..*pos + 4).context("ipv4 eof")?;
-            *pos += 4;
-            IpAddr::V4(Ipv4Addr::new(s[0], s[1], s[2], s[3]))
-        }
-        (2, 16) => {
-            let s = buf.get(*pos..*pos + 16).context("ipv6 eof")?;
-            *pos += 16;
-            IpAddr::V6(Ipv6Addr::from(<[u8; 16]>::try_from(s).unwrap()))
-        }
-        (4, 2) => {
-            let (tm, tv) = read_cbor_head(buf, pos)?;
-            ensure!(tm == 0, "expected ip tag");
-            let (bm, blen) = read_cbor_head(buf, pos)?;
-            ensure!(bm == 2, "expected ip bytes");
-            if tv == 0 && blen == 4 {
-                let s = buf.get(*pos..*pos + 4).context("ipv4 eof")?;
-                *pos += 4;
-                IpAddr::V4(Ipv4Addr::new(s[0], s[1], s[2], s[3]))
-            } else if tv == 1 && blen == 16 {
-                let s = buf.get(*pos..*pos + 16).context("ipv6 eof")?;
-                *pos += 16;
-                IpAddr::V6(Ipv6Addr::from(<[u8; 16]>::try_from(s).unwrap()))
-            } else {
-                bail!("unexpected ip enum {tv}/{blen}");
-            }
-        }
-        _ => bail!("unexpected ip cbor {m0}/{v0}"),
+    ensure!(major == 4 && len == 2, "expected SocketAddr enum array(2)");
+    let (tm, tv) = read_cbor_head(buf, pos)?;
+    ensure!(tm == 0 && (tv == 0 || tv == 1), "expected SocketAddr variant 0/1");
+    let (im, ilen) = read_cbor_head(buf, pos)?;
+    ensure!(im == 4 && ilen == 2, "expected SocketAddr inner array(2)");
+    let (bm, blen) = read_cbor_head(buf, pos)?;
+    ensure!(bm == 2, "expected ip byte string");
+    let ip: IpAddr = if tv == 0 && blen == 4 {
+        let s = buf.get(*pos..*pos + 4).context("ipv4 eof")?;
+        *pos += 4;
+        IpAddr::V4(Ipv4Addr::new(s[0], s[1], s[2], s[3]))
+    } else if tv == 1 && blen == 16 {
+        let s = buf.get(*pos..*pos + 16).context("ipv6 eof")?;
+        *pos += 16;
+        IpAddr::V6(Ipv6Addr::from(<[u8; 16]>::try_from(s).unwrap()))
+    } else {
+        bail!("unexpected ip variant/length {tv}/{blen}");
     };
     let (pm, pv) = read_cbor_head(buf, pos)?;
     ensure!(pm == 0 && pv <= u16::MAX as u64, "invalid port");
@@ -750,136 +736,199 @@ async fn punch_peer(
     }
 }
 
-async fn run_service(cfg: StartConfig, stop: CancellationToken) {
-    let opened = timeout(Duration::from_secs(12), open_hub(&cfg)).await;
-    let (offer, endpoint, sock, local_v6, cert) = match opened {
-        Ok(Ok(v)) => v,
-        Ok(Err(e)) => {
+async fn run_service(my_id: u64, cfg: StartConfig, stop: CancellationToken) {
+    while !stop.is_cancelled() {
+        let opened = timeout(Duration::from_secs(12), open_hub(&cfg)).await;
+        let (offer, endpoint, sock, local_v6, cert) = match opened {
+            Ok(Ok(v)) => v,
+            Ok(Err(e)) => {
+                let msg = e.to_string();
+                let fatal = msg.contains("pin mismatch") || msg.contains("local offer invalid");
+                {
+                    let mut s = STATE.lock().unwrap();
+                    if s.session_id != my_id {
+                        return;
+                    }
+                    s.state = "error";
+                    s.offer = None;
+                    s.rows.clear();
+                    s.error = msg;
+                }
+                if fatal {
+                    return;
+                }
+                tokio::select! {
+                    _ = stop.cancelled() => return,
+                    _ = sleep(Duration::from_secs(5)) => continue,
+                }
+            }
+            Err(_) => {
+                {
+                    let mut s = STATE.lock().unwrap();
+                    if s.session_id != my_id {
+                        return;
+                    }
+                    s.state = "error";
+                    s.offer = None;
+                    s.rows.clear();
+                    s.error = "relay timeout".into();
+                }
+                tokio::select! {
+                    _ = stop.cancelled() => return,
+                    _ = sleep(Duration::from_secs(5)) => continue,
+                }
+            }
+        };
+        {
             let mut s = STATE.lock().unwrap();
-            s.state = "error";
-            s.error = e.to_string();
-            return;
+            if s.session_id != my_id {
+                endpoint.close(0u32.into(), b"offline");
+                return;
+            }
+            s.state = "ready";
+            s.offer = Some(offer.clone());
+            s.error.clear();
         }
-        Err(_) => {
-            let mut s = STATE.lock().unwrap();
-            s.state = "error";
-            s.error = "relay timeout".into();
-            return;
-        }
-    };
-    {
-        let mut s = STATE.lock().unwrap();
-        s.state = "ready";
-        s.offer = Some(offer.clone());
-        s.error.clear();
-    }
 
-    let (tx, mut rx) = tokio::sync::mpsc::channel::<Connection>(16);
-    let mut jobs = JoinSet::new();
-    let accept_ep = endpoint.clone();
-    let accept_tx = tx.clone();
-    let accept_stop = stop.clone();
-    jobs.spawn(async move {
-        loop {
-            tokio::select! {
-                _ = accept_stop.cancelled() => break,
-                incoming = accept_ep.accept() => {
-                    let Some(inc) = incoming else { break; };
-                    if let Ok(Ok(conn)) = timeout(Duration::from_secs(4), inc).await {
-                        if accept_tx.send(conn).await.is_err() {
-                            break;
+        let (tx, mut rx) = tokio::sync::mpsc::channel::<Connection>(16);
+        let mut jobs = JoinSet::new();
+        let accept_ep = endpoint.clone();
+        let accept_tx = tx.clone();
+        let accept_stop = stop.clone();
+        jobs.spawn(async move {
+            loop {
+                tokio::select! {
+                    _ = accept_stop.cancelled() => break,
+                    incoming = accept_ep.accept() => {
+                        let Some(inc) = incoming else { break; };
+                        if let Ok(Ok(conn)) = timeout(Duration::from_secs(4), inc).await {
+                            if accept_tx.send(conn).await.is_err() {
+                                break;
+                            }
                         }
                     }
                 }
             }
-        }
-    });
+        });
 
-    let mut attempts = HashMap::<[u8; 32], Instant>::new();
-    let mut links = HashMap::<[u8; 32], Tunnel>::new();
-    loop {
-        if stop.is_cancelled() {
-            break;
-        }
-        let peers = STATE.lock().unwrap().peers.clone();
-        let valid = |k: &[u8; 32]| peers.iter().any(|p| p.cert == *k);
-        attempts.retain(|k, _| valid(k));
-        links.retain(|k, v| valid(k) && v.conn.close_reason().is_none() && !v.task.is_finished());
-
-        while let Ok(conn) = rx.try_recv() {
-            let Some(key) = peer_identity(&conn) else {
-                continue;
-            };
-            if !valid(&key) || links.contains_key(&key) || key == offer.cert {
-                conn.close(0u32.into(), b"unpaired");
-                continue;
+        let mut attempts = HashMap::<[u8; 32], Instant>::new();
+        let mut links = HashMap::<[u8; 32], Tunnel>::new();
+        let mut idle_since = Instant::now();
+        let mut refresh_nat = false;
+        loop {
+            if stop.is_cancelled() {
+                break;
             }
-            if let Ok(listener) = TcpListener::bind("127.0.0.1:0").await
-                && let Ok(addr) = listener.local_addr()
-            {
-                let c = conn.clone();
-                let target_port = cfg.port;
-                let task = tokio::spawn(async move {
-                    let _ = forward(c, listener, target_port).await;
-                });
-                links.insert(
-                    key,
-                    Tunnel {
-                        conn,
-                        port: addr.port(),
-                        task,
-                    },
-                );
-            }
-        }
-
-        let mut rows = Vec::with_capacity(peers.len());
-        for p in peers {
-            let (state, port) = if let Some(link) = links.get(&p.cert) {
-                ("direct", link.port)
-            } else {
-                let elapsed = attempts.get(&p.cert).map(Instant::elapsed);
-                if elapsed.is_none_or(|d| d >= Duration::from_secs(8)) {
-                    attempts.insert(p.cert, Instant::now());
-                    let ep = endpoint.clone();
-                    let s = sock.clone();
-                    let c_copy = Cert {
-                        der: cert.der.clone(),
-                        key: cert.key.clone_key(),
-                        fingerprint: cert.fingerprint,
-                    };
-                    let out = tx.clone();
-                    let offer_p = p.clone();
-                    jobs.spawn(async move {
-                        if let Ok(conn) = punch_peer(ep, s, local_v6, &c_copy, offer_p).await {
-                            let _ = out.send(conn).await;
-                        }
-                    });
-                    ("punching", 0)
-                } else if elapsed.unwrap() >= Duration::from_secs(4) {
-                    ("failed", 0)
-                } else {
-                    ("punching", 0)
+            let peers = {
+                let s = STATE.lock().unwrap();
+                if s.session_id != my_id {
+                    break;
                 }
+                s.peers.clone()
             };
-            rows.push(PeerRow {
-                name: p.name,
-                fingerprint: p.fingerprint,
-                state,
-                port,
-            });
+            let valid = |k: &[u8; 32]| peers.iter().any(|p| p.cert == *k);
+            attempts.retain(|k, _| valid(k));
+            links.retain(|k, v| valid(k) && v.conn.close_reason().is_none() && !v.task.is_finished());
+
+            while let Ok(conn) = rx.try_recv() {
+                let Some(key) = peer_identity(&conn) else {
+                    continue;
+                };
+                if !valid(&key) || links.contains_key(&key) || key == offer.cert {
+                    conn.close(0u32.into(), b"unpaired");
+                    continue;
+                }
+                if let Ok(listener) = TcpListener::bind("127.0.0.1:0").await
+                    && let Ok(addr) = listener.local_addr()
+                {
+                    let c = conn.clone();
+                    let target_port = cfg.port;
+                    let task = tokio::spawn(async move {
+                        let _ = forward(c, listener, target_port).await;
+                    });
+                    links.insert(
+                        key,
+                        Tunnel {
+                            conn,
+                            port: addr.port(),
+                            task,
+                        },
+                    );
+                }
+            }
+
+            if !links.is_empty() {
+                idle_since = Instant::now();
+            } else if idle_since.elapsed() > Duration::from_secs(55) {
+                refresh_nat = true;
+                break;
+            }
+
+            let mut rows = Vec::with_capacity(peers.len());
+            for p in peers {
+                let (state, port) = if let Some(link) = links.get(&p.cert) {
+                    ("direct", link.port)
+                } else {
+                    let elapsed = attempts.get(&p.cert).map(Instant::elapsed);
+                    if elapsed.is_none_or(|d| d >= Duration::from_secs(8)) {
+                        attempts.insert(p.cert, Instant::now());
+                        let ep = endpoint.clone();
+                        let s = sock.clone();
+                        let c_copy = Cert {
+                            der: cert.der.clone(),
+                            key: cert.key.clone_key(),
+                            fingerprint: cert.fingerprint,
+                        };
+                        let out = tx.clone();
+                        let offer_p = p.clone();
+                        jobs.spawn(async move {
+                            if let Ok(conn) = punch_peer(ep, s, local_v6, &c_copy, offer_p).await {
+                                let _ = out.send(conn).await;
+                            }
+                        });
+                        ("punching", 0)
+                    } else if elapsed.unwrap() >= Duration::from_secs(4) {
+                        ("failed", 0)
+                    } else {
+                        ("punching", 0)
+                    }
+                };
+                rows.push(PeerRow {
+                    name: p.name,
+                    fingerprint: p.fingerprint,
+                    state,
+                    port,
+                });
+            }
+            {
+                let mut s = STATE.lock().unwrap();
+                if s.session_id != my_id {
+                    break;
+                }
+                s.rows = rows;
+            }
+            while jobs.try_join_next().is_some() {}
+            tokio::select! {
+                _ = stop.cancelled() => break,
+                _ = sleep(Duration::from_millis(250)) => {}
+            }
         }
-        STATE.lock().unwrap().rows = rows;
-        while jobs.try_join_next().is_some() {}
-        tokio::select! {
-            _ = stop.cancelled() => break,
-            _ = sleep(Duration::from_millis(250)) => {}
+        links.clear();
+        endpoint.close(0u32.into(), b"offline");
+        if refresh_nat && !stop.is_cancelled() {
+            let mut s = STATE.lock().unwrap();
+            if s.session_id != my_id {
+                return;
+            }
+            s.state = "connecting";
+            s.offer = None;
+            s.rows.clear();
+            continue;
         }
+        break;
     }
-    links.clear();
-    endpoint.close(0u32.into(), b"offline");
     let mut s = STATE.lock().unwrap();
-    if s.running {
+    if s.session_id == my_id && s.running {
         s.running = false;
         s.state = "idle";
         s.offer = None;
@@ -899,14 +948,20 @@ pub extern "C" fn lsu_online_start(cfg_json: *const c_char) -> i32 {
     let Ok(cfg) = serde_json::from_str::<StartConfig>(raw) else {
         return -2;
     };
-    if cfg.hub.is_empty() || cfg.port < 1024 || cfg.fingerprint.len() != 64 {
+    if cfg.hub.is_empty()
+        || cfg.port < 1024
+        || cfg.fingerprint.len() != 64
+        || cfg.name.trim().is_empty()
+        || cfg.name.chars().count() > 64
+    {
         return -2;
     }
     lsu_online_stop();
     let stop = CancellationToken::new();
     *STOP.lock().unwrap() = Some(stop.clone());
-    {
+    let my_id = {
         let mut s = STATE.lock().unwrap();
+        s.session_id = s.session_id.wrapping_add(1);
         s.running = true;
         s.state = "connecting";
         s.offer = None;
@@ -914,7 +969,8 @@ pub extern "C" fn lsu_online_start(cfg_json: *const c_char) -> i32 {
         s.peers.clear();
         s.own_fingerprint = cfg.fingerprint.to_ascii_uppercase();
         s.error.clear();
-    }
+        s.session_id
+    };
     std::thread::spawn(move || {
         let Ok(rt) = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
@@ -922,11 +978,13 @@ pub extern "C" fn lsu_online_start(cfg_json: *const c_char) -> i32 {
             .build()
         else {
             let mut s = STATE.lock().unwrap();
-            s.state = "error";
-            s.error = "runtime init failed".into();
+            if s.session_id == my_id {
+                s.state = "error";
+                s.error = "runtime init failed".into();
+            }
             return;
         };
-        rt.block_on(run_service(cfg, stop));
+        rt.block_on(run_service(my_id, cfg, stop));
     });
     0
 }
@@ -984,6 +1042,7 @@ pub extern "C" fn lsu_online_stop() {
         stop.cancel();
     }
     let mut s = STATE.lock().unwrap();
+    s.session_id = s.session_id.wrapping_add(1);
     s.running = false;
     s.state = "idle";
     s.offer = None;
@@ -994,3 +1053,60 @@ pub extern "C" fn lsu_online_stop() {
 
 #[allow(dead_code)]
 fn _keep_cstring(_: CString) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encode_observe_hello_matches_minicbor() {
+        assert_eq!(
+            encode_observe_hello(),
+            vec![5, 0, 0, 0, 0x84, 10, 2, 0x60, 0x60]
+        );
+    }
+
+    #[test]
+    fn decode_server_hello_ipv4_ipv6_and_none() {
+        let v4 = [
+            0x83, 0x0a, 0xf6, 0x82, 0x00, 0x82, 0x44, 203, 0, 113, 9, 0x19, 0xc3, 0x50,
+        ];
+        assert_eq!(
+            decode_server_hello(&v4).unwrap(),
+            (10, Some("203.0.113.9:50000".parse().unwrap()))
+        );
+
+        let v6 = [
+            0x83, 0x0a, 0x1a, 0x00, 0x10, 0x00, 0x00, 0x82, 0x01, 0x82, 0x50, 0x26, 0x06, 0x47,
+            0x00, 0x47, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0x11, 0x11, 0x19, 0xd4, 0x31,
+        ];
+        assert_eq!(
+            decode_server_hello(&v6).unwrap(),
+            (10, Some("[2606:4700:4700::1111]:54321".parse().unwrap()))
+        );
+
+        assert_eq!(decode_server_hello(&[0x83, 0x0a, 0xf6, 0xf6]).unwrap(), (10, None));
+        assert!(decode_server_hello(&[0x83, 0x0a, 0xf6, 0x82, 0x00, 0x82, 0x44, 1, 2]).is_err());
+        assert!(decode_server_hello(&[0x83, 0x0a, 0xf6, 0x82, 0x02, 0x82, 0x44, 1, 2, 3, 4, 0]).is_err());
+    }
+
+    #[test]
+    fn offer_validates_public_endpoints_and_fields() {
+        let mut offer = Offer {
+            cert: [1; 32],
+            addr: SocketAddr::new(IpAddr::V4(Ipv4Addr::new(8, 8, 8, 8)), 40311),
+            alternate: Some("[2606:4700:4700::1111]:54321".parse().unwrap()),
+            name: "Tablet".into(),
+            fingerprint: "A".repeat(64),
+        };
+        assert!(offer.valid());
+        offer.alternate = Some(SocketAddr::new(IpAddr::V4(Ipv4Addr::new(8, 8, 4, 4)), 54321));
+        assert!(!offer.valid());
+        offer.alternate = None;
+        offer.addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(192, 168, 1, 5)), 53317);
+        assert!(!offer.valid());
+        offer.addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(8, 8, 8, 8)), 40311);
+        offer.fingerprint = "a".repeat(64);
+        assert!(!offer.valid());
+    }
+}

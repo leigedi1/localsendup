@@ -159,7 +159,7 @@ class _SettingsTabState extends State<SettingsTab> {
               ),
               const VerticalDivider(width: 1),
               Expanded(
-                child: current == _Category.about ? const AboutPage() : _CategoryPage(current, embedded: true),
+                child: current == _Category.about ? const AboutPage(embedded: true) : _CategoryPage(current, embedded: true),
               ),
             ],
           );

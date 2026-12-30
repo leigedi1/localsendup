@@ -222,7 +222,7 @@ class NativeUsbCard extends StatelessWidget {
       -8 => t.up.nativeAllow,
       _ => connected ? t.up.nativeReady : t.up.nativeHint,
     };
-    final connect = usb.candidate > 0 || usb.status == -8;
+    final connect = (usb.candidate > 0 && usb.status != -4) || usb.status == -8;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: connected ? colors.secondaryContainer : colors.surfaceContainerHigh,

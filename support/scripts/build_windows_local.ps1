@@ -18,7 +18,8 @@ try {
         }
     }
 
-    flutter build windows --release --config-only --no-pub
+    Remove-Item -LiteralPath 'build/flutter_assets' -Recurse -Force -ErrorAction SilentlyContinue
+    flutter build windows --release --config-only --no-pub --tree-shake-icons --split-debug-info=build/symbols/windows
     if ($LASTEXITCODE) { throw 'Flutter configuration failed.' }
 
     # gen_snapshot cannot open a kernel file through some Windows code pages.

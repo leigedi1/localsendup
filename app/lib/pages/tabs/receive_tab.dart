@@ -149,7 +149,7 @@ class ReceiveLayout extends StatelessWidget {
             padding: const EdgeInsets.all(28),
             child: Column(
               children: [
-                if (banner is! SizedBox) Align(alignment: Alignment.centerRight, child: banner),
+                Align(alignment: Alignment.centerRight, child: banner),
                 Expanded(
                   child: Row(
                     children: [
@@ -240,10 +240,20 @@ class ReceiveLayout extends StatelessWidget {
                     child: Align(alignment: Alignment.centerRight, child: banner),
                   ),
                   if (isAndroid)
-                    IconButton(
-                      tooltip: t.up.account,
-                      onPressed: () => showAndroidAccountDialog(context, context.ref.read(onlineSessionProvider)),
-                      icon: const Icon(Icons.account_circle_outlined, size: 21),
+                    ListenableBuilder(
+                      listenable: context.ref.read(onlineSessionProvider),
+                      builder: (ctx, _) {
+                        final online = ctx.ref.read(onlineSessionProvider);
+                        return IconButton(
+                          tooltip: t.up.account,
+                          onPressed: () => showAndroidAccountDialog(ctx, online),
+                          icon: Icon(
+                            Icons.account_circle_outlined,
+                            size: 21,
+                            color: online.enabled ? colors.primary : null,
+                          ),
+                        );
+                      },
                     ),
                   IconButton(tooltip: t.up.records, onPressed: history, icon: const Icon(Icons.history_rounded, size: 21)),
                   IconButton(

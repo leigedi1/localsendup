@@ -233,12 +233,13 @@ InlineSpan _buildContributor({required String label, required Color primaryColor
 }
 
 class AboutPage extends StatelessWidget {
-  const AboutPage();
+  final bool embedded;
+  const AboutPage({this.embedded = false});
   @override
   Widget build(BuildContext context) {
     final version = context.watch(versionProvider).maybeWhen(data: (v) => v, orElse: () => null);
     return Scaffold(
-      appBar: AppBar(title: Text(t.aboutPage.title)),
+      appBar: AppBar(title: Text(t.aboutPage.title), automaticallyImplyLeading: !embedded),
       body: ResponsiveListView(
         padding: const EdgeInsets.all(24),
         children: [
