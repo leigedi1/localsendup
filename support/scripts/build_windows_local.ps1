@@ -57,6 +57,32 @@ try {
     $cmake = (Select-String -LiteralPath "$build/CMakeCache.txt" -Pattern '^CMAKE_COMMAND:INTERNAL=(.*)$').Matches[0].Groups[1].Value
     & $cmake --build $build --config Release --target INSTALL --parallel 5
     if ($LASTEXITCODE) { throw 'Windows build failed.' }
+    # Windows Flutter can copy the full font despite --tree-shake-icons.
+    # Only subset the stock font, using the kernel that produced this exact AOT binary.
+    $data = 'build/windows/x64/runner/Release/data'
+    $font = "$data/flutter_assets/fonts/MaterialIcons-Regular.otf"
+    $cache = "$env:FLUTTER_ROOT/bin/cache"
+    $tools = "$cache/artifacts/engine/windows-x64"
+    $stock = "$cache/artifacts/material_fonts/MaterialIcons-Regular.otf"
+    if ((Get-FileHash $font).Hash -eq (Get-FileHash $stock).Hash) {
+        $hash = (Get-FileHash "$data/app.so").Hash
+        $kernel = Get-ChildItem '.dart_tool/flutter_build/*/release_bundle_windows-x64_assets.stamp' |
+            ForEach-Object { $_.DirectoryName } |
+            Where-Object { (Test-Path "$_/app.so") -and (Get-FileHash "$_/app.so").Hash -eq $hash } |
+            Select-Object -First 1
+        if (!$kernel) { throw 'No matching Windows release kernel.' }
+        $uri = 'package:flutter/src/widgets/icon_data.dart'
+        $json = & "$cache/dart-sdk/bin/dart.exe" "$tools/const_finder.dart.snapshot" --kernel-file "$kernel/app.dill" --class-library-uri $uri --class-name IconData --annotation-class-name _StaticIconProvider --annotation-class-library-uri $uri
+        if ($LASTEXITCODE) { throw 'Icon scan failed.' }
+        $icons = ($json -join "`n") | ConvertFrom-Json
+        $points = $icons.constantInstances | Where-Object fontFamily -eq MaterialIcons | Select-Object -ExpandProperty codePoint -Unique
+        if (!$icons.nonConstantLocations.Count -and $points.Count -gt 0) {
+            ($points -join ' ') | & "$tools/font-subset.exe" "$kernel/material-subset.otf" $stock
+            if ($LASTEXITCODE) { throw 'Icon subset failed.' }
+            Copy-Item -LiteralPath "$kernel/material-subset.otf" -Destination $font -Force
+            Write-Host "Retained $($points.Count) Material icons."
+        }
+    }
 } finally {
     Pop-Location
 }

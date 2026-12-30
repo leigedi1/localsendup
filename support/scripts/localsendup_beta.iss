@@ -1,5 +1,5 @@
 #define AppName "localsendup"
-#define AppRelease "1.0.4"
+#define AppRelease "1.0.5"
 #define ExeName "localsendup.exe"
 #ifndef ReleaseDir
 #define ReleaseDir "..\..\app\build\windows\x64\runner\Release"
@@ -14,8 +14,8 @@ AppId={{39A84162-3D20-44F1-B1AF-204B9C95C73A}
 AppName={#AppName}
 AppVersion={#AppRelease}
 AppVerName={#AppName} {#AppRelease}
-VersionInfoVersion=1.0.4.10004
-VersionInfoProductVersion=1.0.4.10004
+VersionInfoVersion=1.0.5.10005
+VersionInfoProductVersion=1.0.5.10005
 VersionInfoProductTextVersion={#AppRelease}
 PrivilegesRequired=lowest
 DefaultDirName={code:DefaultPath}
@@ -35,8 +35,8 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-CloseApplications=force
-CloseApplicationsFilter=*.exe,*.dll
+CloseApplications=yes
+CloseApplicationsFilter={#ExeName},*.dll
 RestartApplications=no
 
 [Languages]
@@ -44,12 +44,18 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimplified"; MessagesFile: "..\build\windows\inno\ChineseSimplified.isl"
 
 [Messages]
-english.SelectDirDesc=Install localsendup or choose a different folder.
-chinesesimplified.SelectDirDesc=点击“安装”即可开始，也可以先更改安装位置。
-english.SelectDirBrowseLabel=Use the suggested location or browse for another folder.
-chinesesimplified.SelectDirBrowseLabel=已为你推荐安装位置。如需更改，请点击“浏览”。
+chinesesimplified.SelectDirLabel3=安装 localsendup {#AppRelease}
+english.SelectDirDesc=Choose where to install localsendup.
+english.SelectDirLabel3=Install localsendup {#AppRelease}
+chinesesimplified.SelectDirDesc=确认安装位置后，点击“安装”。
+english.SelectDirBrowseLabel=Installation folder
+chinesesimplified.SelectDirBrowseLabel=安装位置
 english.ButtonNext=&Install
 chinesesimplified.ButtonNext=安装(&I)
+
+[CustomMessages]
+english.DesktopLink=Create a desktop shortcut
+chinesesimplified.DesktopLink=创建桌面快捷方式
 
 [Files]
 Source: "{#ReleaseDir}\localsend_app.exe"; DestDir: "{app}"; DestName: "{#ExeName}"; Flags: ignoreversion
@@ -61,7 +67,7 @@ Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignor
 
 [Icons]
 Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#ExeName}"
-Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"
+Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"; Check: CreateDesktopLink
 
 [Run]
 Filename: "{app}\{#ExeName}"; Flags: nowait skipifsilent; WorkingDir: "{app}"
@@ -72,6 +78,26 @@ function GetDriveType(Root: String): Cardinal;
 
 var
   PreferredPath: String;
+  DesktopLink: TNewCheckBox;
+
+procedure InitializeWizard;
+begin
+  WizardForm.DiskSpaceLabel.Font.Color := clGrayText;
+  WizardForm.SelectDirLabel.Font.Style := [fsBold];
+  DesktopLink := TNewCheckBox.Create(WizardForm);
+  DesktopLink.Parent := WizardForm.SelectDirPage;
+  DesktopLink.Left := WizardForm.DirEdit.Left;
+  DesktopLink.Top := WizardForm.DirEdit.Top + WizardForm.DirEdit.Height + ScaleY(16);
+  DesktopLink.Width := WizardForm.DirEdit.Width;
+  DesktopLink.Caption := CustomMessage('DesktopLink');
+  DesktopLink.Visible := not FileExists(ExpandConstant('{userdesktop}\{#AppName}.lnk'));
+  DesktopLink.Checked := not RegKeyExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{39A84162-3D20-44F1-B1AF-204B9C95C73A}_is1') or FileExists(ExpandConstant('{userdesktop}\{#AppName}.lnk'));
+end;
+
+function CreateDesktopLink: Boolean;
+begin
+  Result := DesktopLink.Checked;
+end;
 
 function CanCreateFolder(Root: String): Boolean;
 var
@@ -123,22 +149,18 @@ function PostMessageW(hWnd: HWND; Msg: Cardinal; wParam: LongInt; lParam: LongIn
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   MsgId: Cardinal;
-  ResultCode: Integer;
   I: Integer;
 begin
   MsgId := RegisterWindowMessageW('localsendup_shutdown_request');
   if MsgId <> 0 then
     PostMessageW(HWND_BROADCAST, MsgId, 0, 0);
   // Give the running app up to 2s to exit gracefully.
-  for I := 0 to 7 do
+  for I := 0 to 39 do
   begin
     if FindWindowByWindowName('{#AppName}') = 0 then
       Break;
-    Sleep(250);
+    Sleep(50);
   end;
-  // Always ensure no minimized/unloading process holds locked DLLs.
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM {#ExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Sleep(300);
   Result := '';
 end;
 

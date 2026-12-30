@@ -1,7 +1,7 @@
 //! Parallel upload over the existing pinned v2 client. One sequential reader also
 //! supports SAF pipes, which cannot be reopened or randomly sought.
 use super::{ClientError, ResponseExt};
-use crate::http::{LANES, MIN_PARALLEL, PART_BYTES};
+use crate::http::{LANES, MIN_PARALLEL, PART_BYTES, USB_LANES};
 use crate::model::transfer::FileStream;
 use bytes::{Bytes, BytesMut};
 use futures_util::StreamExt;
@@ -47,7 +47,7 @@ async fn post(
                         StatusCode::TOO_MANY_REQUESTS | StatusCode::SERVICE_UNAVAILABLE
                     ) =>
             {
-                continue
+                continue;
             }
             Ok(res) => return res.into_error().await,
             Err(_) if retry < 5 => continue,
@@ -92,6 +92,15 @@ async fn collect(
         .map_err(anyhow::Error::from)?
 }
 
+// A legacy receiver only accepts three outstanding parts. Never expand its
+// retry window unless a USB receiver explicitly advertised a larger one.
+fn window(value: Option<&str>) -> usize {
+    value
+        .and_then(|s| s.parse::<usize>().ok())
+        .filter(|n| (LANES..=USB_LANES).contains(n))
+        .unwrap_or(LANES)
+}
+
 pub(super) async fn send(
     client: &Client,
     url: String,
@@ -100,8 +109,13 @@ pub(super) async fn send(
     progress: impl Fn(u64),
 ) -> Result<(), ClientError> {
     // Avoid a second round trip for every block beyond the checkpoint.
-    let cached = post(client, &url, "start", "", Bytes::new())
-        .await?
+    let start = post(client, &url, "start", "", Bytes::new()).await?;
+    let lanes = window(
+        start
+            .as_ref()
+            .and_then(|r| r.headers().get("x-lsu-lanes")?.to_str().ok()),
+    );
+    let cached = start
         .and_then(|res| {
             res.headers()
                 .get("x-lsu-cached-bytes")?
@@ -133,6 +147,9 @@ pub(super) async fn send(
                 break unread.split_to(want);
             }
             let n = (want - buffer.len()).min(unread.len());
+            if buffer.is_empty() {
+                buffer.reserve(want);
+            }
             buffer.extend_from_slice(&unread.split_to(n));
             if buffer.len() == want {
                 break buffer.freeze();
@@ -150,7 +167,7 @@ pub(super) async fn send(
         }
         // The last acknowledgement is the result of the original file writer,
         // including its optional SHA-256 check. Never race it against an earlier retry.
-        while tasks.len() >= LANES || (last && !tasks.is_empty()) {
+        while tasks.len() >= lanes || (last && !tasks.is_empty()) {
             acked += collect(&mut tasks).await?;
             progress(acked);
         }
@@ -167,4 +184,18 @@ pub(super) async fn send(
         progress(acked);
     }
     Ok(())
+}
+
+#[test]
+fn legacy_and_invalid_windows_stay_bounded() {
+    for hint in [
+        None,
+        Some("0"),
+        Some("7"),
+        Some("-1"),
+        Some("999999999999999999999"),
+    ] {
+        assert_eq!(window(hint), 3);
+    }
+    assert_eq!(window(Some("6")), 6);
 }

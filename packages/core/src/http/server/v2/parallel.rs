@@ -2,13 +2,13 @@
 //! session. Only an accepted mTLS sender can start or resume the file.
 use super::*;
 use crate::crypto::hash::sha256_hex;
-use crate::http::{LANES, PART_BYTES};
+use crate::http::{LANES, PART_BYTES, USB_LANES};
 use bytes::{Bytes, BytesMut};
 use http_body_util::{BodyExt, StreamBody};
 use hyper::body::Frame;
 use std::collections::BTreeMap;
 use std::time::Duration;
-use tokio::sync::{mpsc, Semaphore};
+use tokio::sync::{Semaphore, mpsc};
 use tokio::time::timeout;
 use tokio_stream::wrappers::ReceiverStream;
 
@@ -17,16 +17,19 @@ use cache::Cache;
 
 pub(crate) struct Pipe {
     peer: String,
+    lanes: usize,
     tx: Option<mpsc::Sender<Part>>,
     slots: Arc<Semaphore>,
 }
 
 impl Pipe {
-    pub(crate) fn new(peer: &str) -> Self {
+    pub(crate) fn new(peer: &str, usb: bool) -> Self {
+        let lanes = if usb { USB_LANES } else { LANES };
         Self {
+            lanes,
             peer: peer.into(),
             tx: None,
-            slots: Arc::new(Semaphore::new(LANES + 1)),
+            slots: Arc::new(Semaphore::new(lanes + 1)),
         }
     }
     pub(crate) fn reset(&mut self) {
@@ -123,7 +126,7 @@ pub(super) async fn receive(
     {
         return reply(StatusCode::OK);
     }
-    let (tx, slots, size, key) = {
+    let (tx, slots, size, key, lanes) = {
         let mut slot = v2.session.lock().await;
         let Some(SessionStateV2::Active(session)) = slot.as_mut() else {
             return Err(invalid_token_error());
@@ -146,7 +149,7 @@ pub(super) async fn receive(
                 .clone()
                 .try_acquire_owned()
                 .map_err(|_| AppError::Status(StatusCode::TOO_MANY_REQUESTS))?;
-            let (tx, rx) = mpsc::channel(LANES);
+            let (tx, rx) = mpsc::channel(pipe.lanes);
             pipe.tx = Some(tx);
             file.status = FileStatusV2::InProgress;
             file.attempts = file.attempts.saturating_add(1);
@@ -172,14 +175,22 @@ pub(super) async fn receive(
             pipe.slots.clone(),
             file.dto.size,
             key,
+            pipe.lanes,
         )
     };
     if part == "start" {
-        if let Some(length) = Cache::length(&key).await {
+        let cached = Cache::length(&key).await;
+        if cached.is_some() || lanes > LANES {
+            let length = cached.unwrap_or(0);
             let mut response = reply(StatusCode::OK)?;
             response
                 .headers_mut()
                 .insert("x-lsu-cached-bytes", length.into());
+            if lanes > LANES {
+                response
+                    .headers_mut()
+                    .insert("x-lsu-lanes", (lanes as u32).into());
+            }
             return Ok(response);
         }
         return reply(StatusCode::NO_CONTENT);
@@ -275,6 +286,7 @@ async fn run(
     let feed = async {
         let chunks = chunks;
         let pump = async {
+            let lanes = rx.max_capacity();
             let mut next = 0;
             let mut pending = BTreeMap::<u64, Part>::new();
             let mut recent = std::collections::VecDeque::<(u64, String)>::new();
@@ -292,7 +304,7 @@ async fn run(
                     });
                     continue;
                 }
-                if part.index >= next + LANES as u64 || pending.contains_key(&part.index) {
+                if part.index >= next + lanes as u64 || pending.contains_key(&part.index) {
                     let _ = part.ack.send(StatusCode::TOO_MANY_REQUESTS);
                     continue;
                 }
@@ -301,15 +313,23 @@ async fn run(
                     if rx.is_closed() {
                         return None;
                     }
-                    if next + 1 < total {
-                        cache.put(next, &part.data, part.cached).await;
-                    }
-                    chunks.send(Ok(Frame::data(part.data))).await.ok()?;
+                    // Let the destination consume this immutable block while
+                    // its checkpoint is written. Keep backpressure and only ACK
+                    // after both operations have completed.
+                    let checkpoint = next + 1 < total;
+                    let data = part.data;
+                    let send = chunks.send(Ok(Frame::data(data.clone())));
+                    let (sent, ()) = tokio::join!(send, async {
+                        if checkpoint {
+                            cache.put(next, &data, part.cached).await;
+                        }
+                    });
+                    sent.ok()?;
                     next += 1;
                     if next == total {
                         return Some((part.ack, part.receipt));
                     }
-                    if recent.len() >= LANES {
+                    if recent.len() >= lanes {
                         recent.pop_front();
                     }
                     recent.push_back((part.index, part.digest));

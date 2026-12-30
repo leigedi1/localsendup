@@ -207,10 +207,10 @@ class _HomePageState extends State<HomePage> with Refena {
                       PageView(
                         controller: vm.controller,
                         physics: const NeverScrollableScrollPhysics(),
-                        children: const [
-                          ReceiveTab(),
-                          SendTab(),
-                          SettingsTab(),
+                        children: [
+                          ReceiveTab(brandedRail: useSmoothRail),
+                          const SendTab(),
+                          const SettingsTab(),
                         ],
                       ),
                       if (_dragAndDropIndicator)

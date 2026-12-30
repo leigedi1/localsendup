@@ -359,7 +359,7 @@ pub(crate) async fn prepare_upload(
             let (token, chunks) = match sender_fingerprint.as_deref() {
                 Some(peer) if parallel && dto.size >= crate::http::MIN_PARALLEL => (
                     format!("lsu1.{}.{nonce}", dto.size),
-                    Some(parallel::Pipe::new(peer)),
+                    Some(parallel::Pipe::new(peer, client_info.ip.ip == super::USB_PEER)),
                 ),
                 _ => (nonce.to_string(), None),
             };

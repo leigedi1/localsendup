@@ -29,7 +29,7 @@ mod platform {
         fn lsu_release(handle: *mut c_void);
     }
     pub struct Port(*mut c_void);
-    // SAFETY: WinUSB allows one independent operation per bulk pipe. Only
+    // SAFETY: One reader owns all the slots. Writes use a separate pipe. Only
     // Arc's last owner releases the handle after both workers have exited.
     unsafe impl Send for Port {}
     unsafe impl Sync for Port {}

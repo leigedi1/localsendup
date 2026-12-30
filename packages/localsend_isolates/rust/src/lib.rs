@@ -6,4 +6,3 @@ mod frb_generated;
 mod online;
 #[cfg(any(target_os = "android", test))]
 pub(crate) mod online_proto;
-mod util;

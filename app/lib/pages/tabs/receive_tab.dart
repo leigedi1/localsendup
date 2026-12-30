@@ -22,7 +22,8 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
 class ReceiveTab extends StatelessWidget {
-  const ReceiveTab();
+  final bool brandedRail;
+  const ReceiveTab({required this.brandedRail});
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +32,7 @@ class ReceiveTab extends StatelessWidget {
     final server = context.watch(serverProvider);
     final ips = context.watch(localIpProvider.select((s) => s.localIps));
     return ReceiveLayout(
+      brandedRail: brandedRail,
       alias: alias,
       ready: server != null,
       ids: ips.map((ip) => '#${ip.visualId}').toSet().join('   '),
@@ -64,7 +66,9 @@ class ReceiveLayout extends StatelessWidget {
   final VoidCallback history, info, share;
   final Future<void> Function(String) save;
   final Widget banner;
+  final bool brandedRail;
   const ReceiveLayout({
+    this.brandedRail = false,
     required this.alias,
     required this.ready,
     required this.ids,
@@ -108,9 +112,10 @@ class ReceiveLayout extends StatelessWidget {
                           child: LocalSendLogo(withText: false, size: logo),
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      if (theme.platform != TargetPlatform.windows)
+                      if (!brandedRail && theme.platform != TargetPlatform.windows) ...[
+                        const SizedBox(height: 10),
                         Text(t.appName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -.8)),
+                      ],
                       SizedBox(height: short ? 16 : 28),
                     ],
                   ),

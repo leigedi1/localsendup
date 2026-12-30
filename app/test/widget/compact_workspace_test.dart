@@ -38,6 +38,38 @@ SendTabVm fakeSend(bool selected) => SendTabVm(
   onTapDeviceMultiSend: (_, _) async {},
 );
 void main() {
+  testWidgets('Android shows the wordmark only without the branded rail', (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final size in [const Size(390, 820), const Size(900, 410), const Size(700, 980), const Size(1100, 720)]) {
+      await tester.binding.setSurfaceSize(size);
+      final tablet = size.shortestSide >= 600;
+      await tester.pumpWidget(
+        RefenaScope(
+          child: MaterialApp(
+            theme: ThemeData(platform: TargetPlatform.android),
+            home: Scaffold(
+              body: ReceiveLayout(
+                brandedRail: tablet,
+                alias: 'Device',
+                ready: true,
+                ids: '',
+                usb: '',
+                save: (_) async {},
+                history: () {},
+                info: () {},
+                share: () {},
+                banner: const SizedBox(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(t.appName), tablet ? findsNothing : findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   for (final locale in AppLocale.values) {
     testWidgets('One screen at minimum and default Windows sizes, ${locale.name}', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;

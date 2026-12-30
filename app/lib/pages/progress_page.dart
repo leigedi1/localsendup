@@ -54,6 +54,9 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
   int _totalBytes = double.maxFinite.toInt();
   int _lastRemainingTimeUpdate = 0; // millis since epoch
   String? _remainingTime;
+  final _clock = Stopwatch()..start();
+  final _rate = TransferRate();
+  Timer? _sampleTimer;
   List<FileDto> _files = []; // also contains declined files (files without token)
   Set<String> _selectedFiles = {};
   SessionStatus? _lastStatus;
@@ -181,6 +184,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
   @override
   void dispose() {
     super.dispose();
+    _sampleTimer?.cancel();
     _finishTimer?.cancel();
     _wakelockPlusTimer?.cancel();
     TaskbarHelper.clearProgressBar(); // ignore: discarded_futures
@@ -241,6 +245,18 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
     final startTime = commonSessionState.startTime;
     final endTime = commonSessionState.endTime;
     final speedInBytes = measureSpeed(startTime: startTime, endTime: endTime, bytes: currBytes);
+    final active =
+        startTime != null && endTime == null && status == SessionStatus.sending && (_advanced || (!widget.showAppBar && (route != null || chunked)));
+    final currentRate = active ? _rate.sample(session: startTime, bytes: currBytes, elapsedMs: _clock.elapsedMilliseconds) : null;
+    if (active) {
+      // Refresh even when progress stops, so the last peak does not stick.
+      _sampleTimer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      _sampleTimer?.cancel();
+      _sampleTimer = null;
+    }
     if (speedInBytes != null) {
       final now = DateTime.now().millisecondsSinceEpoch;
       if (now - _lastRemainingTimeUpdate >= 1000) {
@@ -294,11 +310,12 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                           Text(
                             [
                               if (route != null) route.usb ? 'USB' : t.up.wifiLan,
+                              if (currentRate != null) t.progressPage.total.speed(speed: currentRate.asReadableFileSize),
                               if (speedInBytes != null) t.up.averageSpeed(speed: speedInBytes.asReadableFileSize),
                               if (chunked) t.up.chunked,
                             ].join('  ·  '),
                             style: Theme.of(context).textTheme.bodySmall,
-                            maxLines: 1,
+                            maxLines: currentRate == null ? 1 : 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         if (checkPlatformWithFileSystem() && receiveSession != null)
@@ -523,7 +540,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                   if (speedInBytes != null)
                                     Text(
                                       t.progressPage.total.speed(
-                                        speed: speedInBytes.asReadableFileSize,
+                                        speed: (currentRate ?? speedInBytes).asReadableFileSize,
                                       ),
                                     ),
                                 ],

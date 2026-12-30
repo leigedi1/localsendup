@@ -142,12 +142,14 @@ pub struct UsbService {
     tls: tokio_rustls::TlsAcceptor,
     stop: CancellationToken,
 }
+const USB_PEER: std::net::Ipv4Addr = std::net::Ipv4Addr::new(127, 0, 0, 2);
+
 impl UsbService {
     pub async fn stopped(&self) {
         self.stop.cancelled().await
     }
     pub async fn serve(&self, io: tokio::io::DuplexStream) {
-        let addr = SocketAddr::from(([127, 0, 0, 2], 0));
+        let addr = SocketAddr::from((USB_PEER, 0));
         tokio::select! {
             _=self.stopped()=>{},
             _=serve_connection(io,addr,Some(self.tls.clone()),self.state.clone())=>{}

@@ -43,6 +43,19 @@ void main() {
     });
   });
 
+  test('sampled speed handles stalls, retries and new sessions', () {
+    final rate = TransferRate();
+    int? sample(int ms, int bytes, [int session = 1]) => rate.sample(session: session, bytes: bytes, elapsedMs: ms);
+    expect(sample(0, 500), isNull);
+    expect(sample(450, 700), isNull);
+    expect(sample(1200, 2900), 2000);
+    expect(sample(1500, 2900), 2000);
+    expect(sample(2300, 2900), 0);
+    expect(sample(2400, 0), isNull);
+    expect(sample(3400, 123), 123);
+    expect(sample(4400, 234, 2), isNull);
+  });
+
   group('measureSpeed', () {
     test('calculates bytes per second correctly', () {
       expect(measureSpeed(startTime: 0, endTime: 1000, bytes: 1000000), 1000000);

@@ -57,8 +57,8 @@ android {
 
     defaultConfig {
         applicationId "me.wole110.localsendup"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-build-configuration.
+        // Match the two UI languages and keep the default resources for fallback.
+        resConfigs "en", "en-rAU", "en-rCA", "en-rGB", "en-rIN", "zh", "zh-rCN", "zh-rHK", "zh-rTW"
         minSdkVersion flutter.minSdkVersion
         targetSdkVersion 37
         versionCode flutterVersionCode.toInteger()

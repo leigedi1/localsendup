@@ -60,7 +60,13 @@ pub extern "C" fn lsu_aoa_poll(fd: i32, approved: i64) -> i32 {
     let stop = CancellationToken::new();
     *link = Some((port.clone(), stop.clone()));
     std::thread::spawn(move || {
+        #[cfg(windows)]
         let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build();
+        #[cfg(target_os = "android")]
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
             .enable_all()
             .build();
         if let Ok(rt) = rt {
@@ -121,17 +127,26 @@ const PING: u8 = 4;
 const MAX_DATA: usize = 16384 - 10;
 const HEADER: usize = 9;
 const MAX_CHANNELS: usize = 32;
-fn frame(op: u8, id: u32, data: &[u8]) -> Bytes {
-    let mut b = Vec::with_capacity(HEADER + data.len() + 1);
+fn begin_frame(op: u8, id: u32, capacity: usize) -> BytesMut {
+    let mut b = BytesMut::with_capacity(HEADER + capacity + 1);
     b.extend_from_slice(&[b'L', 1, op]);
     b.extend_from_slice(&id.to_le_bytes());
-    b.extend_from_slice(&(data.len() as u16).to_le_bytes());
-    b.extend_from_slice(data);
+    b.extend_from_slice(&[0, 0]);
+    b
+}
+fn finish_frame(mut b: BytesMut) -> Bytes {
+    let n = (b.len() - HEADER) as u16;
+    b[7..9].copy_from_slice(&n.to_le_bytes());
     // A short bulk packet terminates the host read without a separate ZLP.
     if b.len().is_multiple_of(64) {
-        b.push(0);
+        b.extend_from_slice(&[0]);
     }
-    b.into()
+    b.freeze()
+}
+fn frame(op: u8, id: u32, data: &[u8]) -> Bytes {
+    let mut b = begin_frame(op, id, data.len());
+    b.extend_from_slice(data);
+    finish_frame(b)
 }
 fn decode(buf: &mut BytesMut) -> Result<Option<(u8, u32, Bytes)>, ()> {
     if buf.len() < HEADER {
@@ -172,9 +187,17 @@ fn attach<S: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
     tokio::spawn(async move {
         let (mut reader, mut writer) = tokio::io::split(socket);
         let upstream = async {
-            let mut buf = vec![0; MAX_DATA];
-            while let Ok(n) = reader.read(&mut buf).await {
-                if n == 0 || wire.send(frame(DATA, id, &buf[..n])).await.is_err() {
+            loop {
+                // Read directly into the outbound frame. Keep the short USB
+                // packet terminator even when a read lands on a packet boundary.
+                let mut b = begin_frame(DATA, id, MAX_DATA);
+                let Ok(n) = (&mut reader).take(MAX_DATA as u64).read_buf(&mut b).await else {
+                    break;
+                };
+                if n == 0 {
+                    break;
+                }
+                if wire.send(finish_frame(b)).await.is_err() {
                     break;
                 }
             }
@@ -230,7 +253,11 @@ async fn run(
             }
             packet=input.recv()=>{
                 let Some(packet)=packet else{return;};
-                buf.extend_from_slice(&packet);
+                if buf.is_empty() {
+                    buf = BytesMut::from(packet);
+                } else {
+                    buf.extend_from_slice(&packet);
+                }
                 loop{
                     let (op,id,data)=match decode(&mut buf){Ok(Some(v))=>v,Ok(None)=>break,Err(())=>return};
                     last=std::time::Instant::now();

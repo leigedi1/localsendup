@@ -62,7 +62,7 @@ fn attached_device() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn pinned_transfer_with_three_concurrent_uploads_over_emulated_bulk_pipes() {
+async fn pinned_transfer_with_negotiated_window_over_emulated_bulk_pipes() {
     let a = localsend::crypto::cert::generate_self_signed().unwrap();
     let b = localsend::crypto::cert::generate_self_signed().unwrap();
     let (events, mut inbox) = mpsc::channel(16);
@@ -101,7 +101,7 @@ async fn pinned_transfer_with_three_concurrent_uploads_over_emulated_bulk_pipes(
     tokio::spawn(async move { run(pc, true, &mut rx_a, tx_a, peer).await });
     tokio::spawn(async move { run(android, false, &mut rx_b, tx_b, service).await });
     let data = Bytes::from(
-        (0..5 * 1024 * 1024 + 109)
+        (0..16 * 1024 * 1024 + 109)
             .map(|n| (n ^ (n >> 16)) as u8)
             .collect::<Vec<_>>(),
     );
@@ -241,4 +241,30 @@ fn detach_releases_busy_accessory_without_waiting_for_the_peer() {
     port.abort();
     assert!(port.read(&mut [0; 1]) < 0);
     assert!(!port.write(&[0]));
+}
+
+#[cfg(windows)]
+#[test]
+#[ignore = "requires an idle Android test device already in accessory mode"]
+fn cancel_queued_reads_and_reopen() {
+    // Never request a mode switch or send bytes. An idle peer may still ping.
+    for _ in 0..3 {
+        let port = Arc::new(io::open(-1, 0).expect("idle AOA device"));
+        let reader = port.clone();
+        let (done, exited) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            let mut buf = [0; 16384];
+            while reader.read(&mut buf) >= 0 {}
+            done.send(()).unwrap();
+        });
+        assert!(matches!(
+            exited.recv_timeout(Duration::from_millis(100)),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+        ));
+        port.abort();
+        exited.recv_timeout(Duration::from_secs(2)).unwrap();
+        worker.join().unwrap();
+        port.abort();
+        assert!(port.read(&mut [0; 16384]) < 0);
+    }
 }

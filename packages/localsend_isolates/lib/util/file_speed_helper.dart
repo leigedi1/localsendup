@@ -56,3 +56,27 @@ int _getRemainingTime({
 }) {
   return remainingBytes ~/ bytesPerSeconds;
 }
+
+/// Samples acknowledged progress using a monotonic clock, independent of the
+/// whole-session average. A retry or new session starts a fresh interval.
+class TransferRate {
+  int? _session;
+  int _bytes = 0;
+  int _time = 0;
+  int? _rate;
+
+  int? sample({required int session, required int bytes, required int elapsedMs}) {
+    final delta = elapsedMs - _time;
+    if (session != _session || bytes < _bytes || delta < 0) {
+      _rate = null;
+    } else if (delta < 1000) {
+      return _rate;
+    } else {
+      _rate = (bytes - _bytes) * 1000 ~/ delta;
+    }
+    _session = session;
+    _time = elapsedMs;
+    _bytes = bytes;
+    return _rate;
+  }
+}

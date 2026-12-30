@@ -11,13 +11,52 @@
 #include <vector>
 #include <memory>
 #include <cwctype>
+#include <atomic>
+#include <cstring>
 
 namespace {
+// Each pending operation owns its event and retains a stable address until
+// WinUSB reports completion. Only the direction's worker may reuse a slot.
+constexpr unsigned kDepth = 8;
+constexpr unsigned kFrame = 16384;
+struct Slot {
+  OVERLAPPED op{};
+  bool pending = false;
+  bool prepare() {
+    if (!op.hEvent) op.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (!op.hEvent || !ResetEvent(op.hEvent)) return false;
+    HANDLE event = op.hEvent;
+    op = {};
+    op.hEvent = event;
+    return true;
+  }
+  ~Slot() { if (op.hEvent) CloseHandle(op.hEvent); }
+};
 struct Device {
   HANDLE file = INVALID_HANDLE_VALUE;
   WINUSB_INTERFACE_HANDLE usb = nullptr;
   UCHAR in = 0, out = 0;
+  std::atomic<bool> stopping{false};
+  Slot reads[kDepth];
+  unsigned char input[kDepth][kFrame];
+  unsigned head = 0, posted = 0;
+  bool finish(Slot& slot, ULONG& n) {
+    if (!slot.pending) return false;
+    const BOOL ok = WinUsb_GetOverlappedResult(usb, &slot.op, &n, TRUE);
+    slot.pending = false;
+    return ok != FALSE;
+  }
+  void drain() {
+    for (unsigned i = 0; i < kDepth; ++i) {
+      auto& slot = reads[i];
+      if (!slot.pending) continue;
+      CancelIoEx(file, &slot.op);
+      ULONG ignored = 0;
+      finish(slot, ignored);
+    }
+  }
   ~Device() {
+    drain();
     if (usb) WinUsb_Free(usb);
     if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
   }
@@ -95,7 +134,7 @@ std::unique_ptr<Device> open_candidate(Candidate& c) {
         }
       }
       if (!d->in || !d->out) continue;
-      ULONG read_timeout = 8000, write_timeout = 30000;
+      ULONG read_timeout = 0, write_timeout = 30000;
       UCHAR enable = TRUE, disable = FALSE;
       WinUsb_SetPipePolicy(d->usb, d->in, AUTO_CLEAR_STALL, sizeof(UCHAR), &enable);
       WinUsb_SetPipePolicy(d->usb, d->in, ALLOW_PARTIAL_READS, sizeof(UCHAR), &enable);
@@ -182,17 +221,38 @@ extern "C" int lsu_find_device(int64_t approved, void** output, wchar_t* id, int
     return -3;
   }
 }
+// Prepost reads, but consume completions in submission order. Short packets
+// delimit transfers; the Rust decoder also handles split/coalesced frames.
 extern "C" int lsu_read(Device* d, unsigned char* data, ULONG capacity) {
+  if (capacity < kFrame) return -1;
+  while (d->posted < kDepth) {
+    unsigned i = (d->head + d->posted) % kDepth;
+    auto& slot = d->reads[i];
+    if (d->stopping.load() || !slot.prepare()) return -1;
+    if (!WinUsb_ReadPipe(d->usb, d->in, d->input[i], kFrame, nullptr, &slot.op) &&
+        GetLastError() != ERROR_IO_PENDING) return -1;
+    slot.pending = true;
+    ++d->posted;
+    if (d->stopping.load()) return -1;
+  }
   ULONG n = 0;
-  if (WinUsb_ReadPipe(d->usb, d->in, data, capacity, &n, nullptr)) return static_cast<int>(n);
-  return GetLastError() == ERROR_SEM_TIMEOUT ? 0 : -1;
+  if (!d->finish(d->reads[d->head], n) || n > kFrame) return -1;
+  memcpy(data, d->input[d->head], n);
+  d->head = (d->head + 1) % kDepth;
+  --d->posted;
+  return static_cast<int>(n);
 }
+
+// Keep writes on their dedicated thread. The AOA peer consumes short
+// transfers serially; overlapping writes added latency on the test device.
 extern "C" int lsu_write(Device* d, const unsigned char* data, ULONG size) {
+  if (d->stopping.load() || !size || size > kFrame) return 0;
   ULONG n = 0;
   return WinUsb_WritePipe(d->usb, d->out, const_cast<unsigned char*>(data), size, &n, nullptr) && n == size ? 1 : 0;
 }
 extern "C" void lsu_abort(Device* d) {
   if (!d) return;
+  d->stopping.store(true);
   if (d->usb) {
     if (d->in) WinUsb_AbortPipe(d->usb, d->in);
     if (d->out) WinUsb_AbortPipe(d->usb, d->out);
