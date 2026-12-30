@@ -29,7 +29,9 @@ Include = winusb.inf
 Needs   = WINUSB.NT.Services
 
 [USB_Install.HW]
-AddReg = Dev_AddReg
+Include = winusb.inf
+Needs   = WINUSB.NT.HW
+AddReg  = Dev_AddReg
 
 [Dev_AddReg]
 HKR,,DeviceInterfaceGUIDs,0x10000,"{F72FE0D4-CBCB-407D-8814-9ED673D0DD6B}","{6A7E4B91-8D2C-4F1A-B3E5-91C2A4D8F012}"

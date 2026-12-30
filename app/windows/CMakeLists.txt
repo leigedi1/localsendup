@@ -77,7 +77,9 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 
 install(TARGETS lsu_aoa_driver RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/driver"
   COMPONENT Runtime)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/driver/localsendup_aoa.inf"
+install(FILES
+  "${CMAKE_CURRENT_SOURCE_DIR}/driver/localsendup_aoa.inf"
+  "${CMAKE_CURRENT_SOURCE_DIR}/driver/localsendup_aoa.cat"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/driver"
   COMPONENT Runtime)
 

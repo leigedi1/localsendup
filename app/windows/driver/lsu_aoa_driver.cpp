@@ -1,10 +1,10 @@
 // Minimal helper to check and install localsendup's WinUSB AOA INF using
-// Microsoft's inbox winusb.sys (WHQL signed).
+// Microsoft's inbox winusb.sys (WHQL signed) and pre-built PnP catalog.
 //
 // Usage:
 //   lsu_aoa_driver.exe --check    Exit 0 if localsendup_aoa.inf is in Driver Store, 1 otherwise.
-//   lsu_aoa_driver.exe --install  Generate ephemeral self-signed catalog via PowerShell,
-//                                 install INF via pnputil, rescan PnP devices, clean up root cert.
+//   lsu_aoa_driver.exe --install  Sign pre-built PnP catalog with local cert, trust public cert,
+//                                 install INF via pnputil, rescan PnP devices.
 
 #define NOMINMAX
 #include <windows.h>
@@ -85,33 +85,64 @@ int InstallDriver() {
   std::wstring exeDir = GetExeDir();
   if (exeDir.empty()) return 2;
   std::wstring srcInf = exeDir + L"\\localsendup_aoa.inf";
-  if (::GetFileAttributesW(srcInf.c_str()) == INVALID_FILE_ATTRIBUTES) return 3;
+  std::wstring srcCat = exeDir + L"\\localsendup_aoa.cat";
+  if (::GetFileAttributesW(srcInf.c_str()) == INVALID_FILE_ATTRIBUTES ||
+      ::GetFileAttributesW(srcCat.c_str()) == INVALID_FILE_ATTRIBUTES) {
+    return 3;
+  }
+
+  wchar_t tempBase[MAX_PATH] = {};
+  DWORD n = ::GetTempPathW(MAX_PATH, tempBase);
+  if (n == 0 || n >= MAX_PATH) return 2;
+  std::wstring workDir = std::wstring(tempBase) + L"lsu-aoa-" + std::to_wstring(::GetTickCount64());
+  if (!::CreateDirectoryW(workDir.c_str(), nullptr) && ::GetLastError() != ERROR_ALREADY_EXISTS) {
+    return 2;
+  }
+
+  std::wstring dstInf = workDir + L"\\localsendup_aoa.inf";
+  std::wstring dstCat = workDir + L"\\localsendup_aoa.cat";
+  if (!::CopyFileW(srcInf.c_str(), dstInf.c_str(), FALSE) ||
+      !::CopyFileW(srcCat.c_str(), dstCat.c_str(), FALSE)) {
+    ::DeleteFileW(dstInf.c_str());
+    ::DeleteFileW(dstCat.c_str());
+    ::RemoveDirectoryW(workDir.c_str());
+    return 3;
+  }
+
+  std::wstring psWork = EscapeSingleQuotes(workDir);
+  std::wstring psInf = EscapeSingleQuotes(dstInf);
+  std::wstring psCat = EscapeSingleQuotes(dstCat);
 
   std::wstring script =
       L"$ErrorActionPreference='Stop';"
-      L"$tmp=Join-Path $env:TEMP ('lsu-aoa-'+[guid]::NewGuid().ToString('N').Substring(0,8));"
-      L"New-Item -ItemType Directory -Path $tmp -Force|Out-Null;"
+      L"$log=Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'localsendup_aoa_driver.log';"
+      L"function Log($m){Add-Content -LiteralPath $log -Value ((Get-Date -Format 's')+' '+$m) -Encoding utf8};"
+      L"$tmp='" + psWork + L"';"
+      L"$inf='" + psInf + L"';"
+      L"$cat='" + psCat + L"';"
       L"$cert=$null;"
       L"try{"
-      L"$inf=Join-Path $tmp 'localsendup_aoa.inf';"
-      L"Copy-Item -LiteralPath '" + EscapeSingleQuotes(srcInf) + L"' -Destination $inf -Force;"
+      L"Log 'Start installing localsendup AOA driver';"
       L"$cert=New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=localsendup AOA Driver' "
-      L"-CertStoreLocation 'Cert:\\LocalMachine\\My' -KeyExportPolicy NonExportable;"
-      L"$cat=Join-Path $tmp 'localsendup_aoa.cat';"
-      L"New-FileCatalog -Path $tmp -CatalogFilePath $cat -CatalogVersion 2.0|Out-Null;"
-      L"Set-AuthenticodeSignature -FilePath $cat -Certificate $cert -HashAlgorithm SHA256|Out-Null;"
+      L"-CertStoreLocation 'Cert:\\LocalMachine\\My' -KeyExportPolicy NonExportable -NotAfter (Get-Date).AddYears(10);"
       L"$cer=Join-Path $tmp 'localsendup_aoa.cer';"
       L"Export-Certificate -Cert $cert -FilePath $cer|Out-Null;"
       L"Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\\LocalMachine\\Root'|Out-Null;"
       L"Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\\LocalMachine\\TrustedPublisher'|Out-Null;"
-      L"& pnputil.exe /add-driver $inf /install|Out-Null;"
-      L"$rc=$LASTEXITCODE;"
-      L"& pnputil.exe /scan-devices|Out-Null;"
-      L"if($rc -ne 0 -and $rc -ne 259 -and $rc -ne 3010){exit $rc}"
+      L"$sig=Set-AuthenticodeSignature -FilePath $cat -Certificate $cert -HashAlgorithm SHA256;"
+      L"Log ('Catalog signature status: '+$sig.Status);"
+      L"if($sig.Status -ne 'Valid'){throw ('Catalog signature invalid: '+$sig.StatusMessage)};"
+      L"$out=& pnputil.exe /add-driver $inf /install 2>&1;"
+      L"$prc=$LASTEXITCODE;"
+      L"Log ('pnputil /add-driver exit='+$prc+' output='+($out -join ' | '));"
+      L"& pnputil.exe /scan-devices 2>&1|Out-Null;"
+      L"if($prc -ne 0 -and $prc -ne 259 -and $prc -ne 3010){exit $prc};"
       L"exit 0"
+      L"}catch{"
+      L"Log ('ERROR: '+$_.Exception.Message);"
+      L"exit 1"
       L"}finally{"
       L"if($cert){"
-      L"Remove-Item -LiteralPath ('Cert:\\LocalMachine\\Root\\'+$cert.Thumbprint) -Force -ErrorAction SilentlyContinue;"
       L"Remove-Item -LiteralPath ('Cert:\\LocalMachine\\My\\'+$cert.Thumbprint) -Force -ErrorAction SilentlyContinue;"
       L"}"
       L"Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue;"
@@ -120,6 +151,7 @@ int InstallDriver() {
   std::wstring cmd =
       L"powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " +
       Base64EncodeUtf16Le(script);
+
   STARTUPINFOW si{};
   si.cb = sizeof(si);
   si.dwFlags = STARTF_USESHOWWINDOW;

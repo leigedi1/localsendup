@@ -252,39 +252,7 @@ class NativeUsbCard extends StatelessWidget {
             Text(hint, style: theme.textTheme.bodyMedium),
             if (usb.status == -5 && theme.platform == TargetPlatform.windows) ...[
               const SizedBox(height: 10),
-              FilledButton.icon(
-                icon: const Icon(Icons.build_circle_outlined, size: 18),
-                label: const Text('安装 USB 直传驱动'),
-                onPressed: () async {
-                  final exeDir = p.dirname(Platform.resolvedExecutable);
-                  final helper = p.join(exeDir, 'driver', 'lsu_aoa_driver.exe');
-                  final inf = p.join(exeDir, 'driver', 'localsendup_aoa.inf');
-                  if (!File(helper).existsSync() || !File(inf).existsSync()) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('未找到驱动安装组件，请重新运行安装包')));
-                    }
-                    return;
-                  }
-                  try {
-                    await Process.start(
-                      'powershell.exe',
-                      [
-                        '-NoProfile',
-                        '-Command',
-                        "Start-Process -FilePath '${helper.replaceAll("'", "''")}' -ArgumentList '--install' -Verb RunAs -Wait",
-                      ],
-                      mode: ProcessStartMode.detached,
-                    );
-                    await Future<void>.delayed(const Duration(seconds: 2));
-                    if (!context.mounted) return;
-                    await context.ref.read(aoaMonitorProvider).refresh(approve: false);
-                  } catch (_) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('驱动安装未完成或已取消授权')));
-                    }
-                  }
-                },
-              ),
+              const _InstallDriverButton(),
             ],
             if (connect || connected && theme.platform == TargetPlatform.windows) ...[
               const SizedBox(height: 10),
@@ -308,6 +276,63 @@ class NativeUsbCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _InstallDriverButton extends StatefulWidget {
+  const _InstallDriverButton();
+
+  @override
+  State<_InstallDriverButton> createState() => _InstallDriverButtonState();
+}
+
+class _InstallDriverButtonState extends State<_InstallDriverButton> {
+  bool _installing = false;
+
+  Future<void> _install() async {
+    if (_installing) return;
+    final exeDir = p.dirname(Platform.resolvedExecutable);
+    final helper = p.join(exeDir, 'driver', 'lsu_aoa_driver.exe');
+    final inf = p.join(exeDir, 'driver', 'localsendup_aoa.inf');
+    if (!File(helper).existsSync() || !File(inf).existsSync()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('未找到驱动安装组件，请重新运行安装包')));
+      }
+      return;
+    }
+    setState(() => _installing = true);
+    try {
+      final escaped = helper.replaceAll("'", "''");
+      final res = await Process.run('powershell.exe', [
+        '-NoProfile',
+        '-Command',
+        "\$p = Start-Process -FilePath '$escaped' -ArgumentList '--install' -Verb RunAs -Wait -PassThru; exit \$p.ExitCode",
+      ]);
+      if (!mounted) return;
+      if (res.exitCode == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('USB 直传驱动安装成功，正在重新连接...')));
+        await context.ref.read(aoaMonitorProvider).refresh(approve: false);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('驱动安装未完成（错误码 ${res.exitCode}），请在授权弹窗点击“是”后重试')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('驱动安装未完成或已取消授权')));
+      }
+    } finally {
+      if (mounted) setState(() => _installing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.icon(
+      icon: _installing
+          ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.build_circle_outlined, size: 18),
+      label: Text(_installing ? '正在安装驱动...' : '安装 USB 直传驱动'),
+      onPressed: _installing ? null : _install,
     );
   }
 }
