@@ -50,3 +50,9 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+# Self-contained WinUSB AOA driver helper (installed to <app>\driver\).
+add_executable(lsu_aoa_driver WIN32 "../driver/lsu_aoa_driver.cpp")
+apply_standard_settings(lsu_aoa_driver)
+target_link_libraries(lsu_aoa_driver PRIVATE
+  "advapi32.lib" "crypt32.lib" "wintrust.lib" "setupapi.lib" "cfgmgr32.lib" "newdev.lib")

@@ -6,11 +6,13 @@ import 'package:localsend_app/pages/changelog_page.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
+import 'package:localsend_app/provider/network/online_session.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
 import 'package:localsend_app/util/ip_helper.dart';
+import 'package:localsend_app/widget/android_online_dialog.dart';
 import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
 import 'package:localsend_app/widget/editable_device_name.dart';
 import 'package:localsend_app/widget/local_send_logo.dart';
@@ -82,7 +84,152 @@ class ReceiveLayout extends StatelessWidget {
       builder: (context, size) {
         final short = size.maxHeight < 510;
         final tiny = size.maxHeight < 345;
-        final logo = (size.maxHeight * .146).clamp(40.0, 100.0);
+        final isAndroid = theme.platform == TargetPlatform.android;
+        final tabletSplit = isAndroid && size.maxWidth >= 820;
+        final logo = (size.maxHeight * (tabletSplit ? .18 : .146)).clamp(40.0, tabletSplit ? 124.0 : 100.0);
+        final heroContent = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!tiny)
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: colors.primary.withValues(alpha: .065),
+                          border: Border.all(color: colors.primary.withValues(alpha: .12)),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.all(logo * .23),
+                          child: LocalSendLogo(withText: false, size: logo),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      if (theme.platform != TargetPlatform.windows)
+                        Text(t.appName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -.8)),
+                      SizedBox(height: short ? 16 : 28),
+                    ],
+                  ),
+                ),
+              ),
+            DecoratedBox(
+              decoration: BoxDecoration(color: colors.primary.withValues(alpha: .08), borderRadius: BorderRadius.circular(20)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.circle, size: 7, color: ready ? colors.primary : colors.outline),
+                    const SizedBox(width: 7),
+                    Text(ready ? t.up.ready : t.general.offline, style: theme.textTheme.labelMedium),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            EditableDeviceName(name: alias, save: save),
+            if (ready && ids.isNotEmpty)
+              Text(
+                ids,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(color: colors.onSurfaceVariant),
+              ),
+            if (ready && usb.isNotEmpty) Text('USB  $usb', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
+          ],
+        );
+
+        if (tabletSplit) {
+          final online = context.ref.read(onlineSessionProvider);
+          return Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              children: [
+                if (banner is! SizedBox) Align(alignment: Alignment.centerRight, child: banner),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Center(
+                          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: heroContent),
+                        ),
+                      ),
+                      const SizedBox(width: 28),
+                      Expanded(
+                        flex: 4,
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 360),
+                            child: Card(
+                              elevation: 0,
+                              color: colors.surfaceContainerLow,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(22),
+                                side: BorderSide(color: colors.outlineVariant.withValues(alpha: .5)),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    ListTile(
+                                      leading: const Icon(Icons.history_rounded),
+                                      title: Text(t.up.records),
+                                      trailing: const Icon(Icons.chevron_right_rounded),
+                                      onTap: history,
+                                    ),
+                                    ListTile(
+                                      key: const ValueKey('info-btn'),
+                                      leading: const Icon(Icons.info_outline_rounded),
+                                      title: Text(t.up.deviceDetails),
+                                      trailing: const Icon(Icons.chevron_right_rounded),
+                                      onTap: info,
+                                    ),
+                                    ListTile(
+                                      leading: const Icon(Icons.language_rounded),
+                                      title: Text(t.receiveTab.link),
+                                      trailing: const Icon(Icons.chevron_right_rounded),
+                                      onTap: share,
+                                    ),
+                                    const Divider(height: 16),
+                                    ListenableBuilder(
+                                      listenable: online,
+                                      builder: (ctx, _) => ListTile(
+                                        leading: Icon(Icons.account_circle_outlined, color: online.enabled ? colors.primary : null),
+                                        title: Text(online.user ?? t.up.login),
+                                        subtitle: Text(
+                                          online.enabled
+                                              ? (online.peers.isEmpty ? t.up.waiting : '已发现 ${online.peers.length} 台设备')
+                                              : online.user != null
+                                              ? 'Airhandup · 点击开启在线传输'
+                                              : 'Airhandup 账户',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        trailing: const Icon(Icons.chevron_right_rounded),
+                                        onTap: () => showAndroidAccountDialog(ctx, online),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
         return Padding(
           padding: EdgeInsets.symmetric(horizontal: size.maxWidth < 410 ? 12 : 26, vertical: short ? 6 : 16),
           child: Column(
@@ -92,6 +239,12 @@ class ReceiveLayout extends StatelessWidget {
                   Expanded(
                     child: Align(alignment: Alignment.centerRight, child: banner),
                   ),
+                  if (isAndroid)
+                    IconButton(
+                      tooltip: t.up.account,
+                      onPressed: () => showAndroidAccountDialog(context, context.ref.read(onlineSessionProvider)),
+                      icon: const Icon(Icons.account_circle_outlined, size: 21),
+                    ),
                   IconButton(tooltip: t.up.records, onPressed: history, icon: const Icon(Icons.history_rounded, size: 21)),
                   IconButton(
                     key: const ValueKey('info-btn'),
@@ -105,62 +258,7 @@ class ReceiveLayout extends StatelessWidget {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 500),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (!tiny)
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: colors.primary.withValues(alpha: .065),
-                                      border: Border.all(color: colors.primary.withValues(alpha: .12)),
-                                    ),
-                                    child: Padding(
-                                      padding: EdgeInsets.all(logo * .23),
-                                      child: LocalSendLogo(withText: false, size: logo),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  if (theme.platform != TargetPlatform.windows)
-                                    Text(t.appName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -.8)),
-                                  SizedBox(height: short ? 16 : 28),
-                                ],
-                              ),
-                            ),
-                          ),
-                        DecoratedBox(
-                          decoration: BoxDecoration(color: colors.primary.withValues(alpha: .08), borderRadius: BorderRadius.circular(20)),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.circle, size: 7, color: ready ? colors.primary : colors.outline),
-                                const SizedBox(width: 7),
-                                Text(ready ? t.up.ready : t.general.offline, style: theme.textTheme.labelMedium),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        EditableDeviceName(name: alias, save: save),
-                        if (ready && ids.isNotEmpty)
-                          Text(
-                            ids,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(color: colors.onSurfaceVariant),
-                          ),
-                        if (ready && usb.isNotEmpty)
-                          Text('USB  $usb', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
-                      ],
-                    ),
+                    child: heroContent,
                   ),
                 ),
               ),

@@ -11,6 +11,8 @@ import 'package:localsend_app/pages/debug/debug_page.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/util/github_releases.dart';
 import 'package:localsend_app/util/i18n.dart';
+import 'package:localsend_app/util/native/exit_helper.dart';
+import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:localsend_app/widget/local_send_logo.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:pub_semver/pub_semver.dart';
@@ -414,8 +416,17 @@ class _DownloadDialogState extends State<_DownloadDialog> {
     try {
       if (!await widget.update!.verified(file)) throw const FormatException();
       if (!mounted) return;
-      await Process.start(file.path, const [], workingDirectory: file.parent.path, mode: ProcessStartMode.detached);
+      await Process.start(
+        file.path,
+        const ['/CLOSEAPPLICATIONS'],
+        workingDirectory: file.parent.path,
+        mode: ProcessStartMode.detached,
+      );
       if (mounted) Navigator.pop(context);
+      if (Platform.isWindows) {
+        await destroyTray();
+        await exitApp();
+      }
     } catch (_) {
       await _discard(file);
       if (mounted) {

@@ -4,7 +4,7 @@ homepage: https://github.com/leigedi1/localsendup
 publish_to: "none"
 resolution: workspace
 
-version: 0.0.3-beta.1+6
+version: 1.0.1+10001
 
 environment:
   flutter: ^3.41.0

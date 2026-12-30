@@ -48,6 +48,7 @@ class MainActivity : FlutterActivity() {
     /// replay them through the regular plugin path.
     private val pendingShareIntents = mutableListOf<Intent>()
     private var shareIntentReady = false
+    private lateinit var onlineAccount: OnlineAccount
 
     override fun onNewIntent(intent: Intent) {
         if (!shareIntentReady && (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE)) {
@@ -101,11 +102,49 @@ class MainActivity : FlutterActivity() {
         // evictable app cache, separate from user-visible downloads.
         runCatching { android.system.Os.setenv("LSU_PRIVATE_CACHE", cacheDir.absolutePath, true) }
         super.configureFlutterEngine(flutterEngine)
+        onlineAccount = OnlineAccount(this)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "onlineStatus" -> onlineAccount.runAsync(
+                    { onlineAccount.status() },
+                    { v -> runOnUiThread { result.success(v) } },
+                    { e -> runOnUiThread { result.error("ONLINE_ERROR", e, null) } },
+                )
+                "onlineLogin" -> {
+                    val account = call.argument<String>("account").orEmpty()
+                    val password = call.argument<String>("password").orEmpty()
+                    onlineAccount.runAsync(
+                        { onlineAccount.login(account, password) },
+                        { v -> runOnUiThread { result.success(v) } },
+                        { e -> runOnUiThread { result.error("ONLINE_ERROR", e, null) } },
+                    )
+                }
+                "onlineRegister" -> {
+                    val username = call.argument<String>("username").orEmpty()
+                    val password = call.argument<String>("password").orEmpty()
+                    val email = call.argument<String>("email").orEmpty()
+                    onlineAccount.runAsync(
+                        { onlineAccount.register(username, password, email) },
+                        { v -> runOnUiThread { result.success(v) } },
+                        { e -> runOnUiThread { result.error("ONLINE_ERROR", e, null) } },
+                    )
+                }
+                "onlineLogout" -> onlineAccount.runAsync(
+                    { onlineAccount.logout() },
+                    { v -> runOnUiThread { result.success(v) } },
+                    { e -> runOnUiThread { result.error("ONLINE_ERROR", e, null) } },
+                )
+                "onlinePublish" -> {
+                    val offerJson = call.argument<String>("offer")
+                    onlineAccount.runAsync(
+                        { onlineAccount.publishOffer(offerJson) },
+                        { v -> runOnUiThread { result.success(v) } },
+                        { e -> runOnUiThread { result.error("ONLINE_ERROR", e, null) } },
+                    )
+                }
                 "openAccessory" -> {
                     result.success(runCatching { openAccessory(call.argument<Boolean>("ask") == true) }.getOrDefault(-2))
                 }

@@ -86,12 +86,13 @@ class SendLayout extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final windows = checkPlatform([TargetPlatform.windows]);
+    final android = checkPlatform([TargetPlatform.android]);
     final devices = vm.nearbyDevices;
     final native = Platform.isWindows || Platform.isAndroid ? context.watch(aoaProvider).peer : null;
     final files = vm.selectedFiles;
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
+        constraints: const BoxConstraints(maxWidth: 1120),
         child: LayoutBuilder(
           builder: (context, size) {
             final small = size.maxWidth < 450;
@@ -131,54 +132,53 @@ class SendLayout extends StatelessWidget {
             final columns = pickerOptions.length > 4 && size.maxWidth < 550 ? 3 : pickerOptions.length;
             final buttonHeight = short ? 60.0 : 78.0;
             final compact = size.maxHeight < 360;
-            return Padding(
-              padding: EdgeInsets.symmetric(horizontal: pad, vertical: short ? 10 : 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!compact) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(t.sendTab.selection.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                        ),
-                        if (!small && checkPlatformIsDesktop())
-                          Text(t.up.drop, style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  if (files.isEmpty)
-                    for (int i = 0; i < pickerOptions.length; i += columns)
-                      Padding(
-                        padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
-                        child: SizedBox(
-                          height: compact ? 42 : buttonHeight,
-                          child: Row(
-                            children: [
-                              for (final option in pickerOptions.skip(i).take(columns)) ...[
-                                if (option != pickerOptions[i]) SizedBox(width: small ? 6 : 10),
-                                Expanded(
-                                  child: Material(
-                                    color: colors.primary.withValues(alpha: .075),
-                                    borderRadius: BorderRadius.circular(14),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: InkWell(
-                                      onTap: () async => context.global.dispatchAsync(PickFileAction(option: option, context: context)),
-                                      child: Tooltip(
-                                        message: option.label,
-                                        child: Center(
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(option.icon, size: short ? 21 : 25, color: colors.primary),
-                                                  if (!compact) ...[const SizedBox(height: 6), Text(option.label, style: theme.textTheme.labelLarge)],
-                                                ],
-                                              ),
+            final tabletSplit = android && size.maxWidth >= 820;
+            final selectionSection = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!compact) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(t.sendTab.selection.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                      ),
+                      if (!small && checkPlatformIsDesktop())
+                        Text(t.up.drop, style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (files.isEmpty)
+                  for (int i = 0; i < pickerOptions.length; i += columns)
+                    Padding(
+                      padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                      child: SizedBox(
+                        height: compact ? 42 : buttonHeight,
+                        child: Row(
+                          children: [
+                            for (final option in pickerOptions.skip(i).take(columns)) ...[
+                              if (option != pickerOptions[i]) SizedBox(width: small ? 6 : 10),
+                              Expanded(
+                                child: Material(
+                                  color: colors.primary.withValues(alpha: .075),
+                                  borderRadius: BorderRadius.circular(14),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    onTap: () async => context.global.dispatchAsync(PickFileAction(option: option, context: context)),
+                                    child: Tooltip(
+                                      message: option.label,
+                                      child: Center(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(option.icon, size: short ? 21 : 25, color: colors.primary),
+                                                if (!compact) ...[const SizedBox(height: 6), Text(option.label, style: theme.textTheme.labelLarge)],
+                                              ],
                                             ),
                                           ),
                                         ),
@@ -186,62 +186,191 @@ class SendLayout extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              ],
+                              ),
                             ],
-                          ),
+                          ],
                         ),
-                      )
-                  else
-                    Material(
-                      color: colors.primary.withValues(alpha: .075),
-                      borderRadius: BorderRadius.circular(14),
-                      child: SizedBox(
-                        height: buttonHeight,
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 14),
-                            if (!small) ...[Icon(Icons.file_copy_outlined, color: colors.primary), const SizedBox(width: 12)],
-                            Expanded(
-                              child: InkWell(
-                                onTap: () async => context.push(() => const SelectedFilesPage()),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      files.length == 1 ? files.first.name : t.sendTab.selection.files(files: files.length),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.titleSmall,
-                                    ),
-                                    Text(files.fold<int>(0, (sum, file) => sum + file.size).asReadableFileSize, style: theme.textTheme.bodySmall),
-                                  ],
-                                ),
+                      ),
+                    )
+                else
+                  Material(
+                    color: colors.primary.withValues(alpha: .075),
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(
+                      height: buttonHeight,
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 14),
+                          if (!small) ...[Icon(Icons.file_copy_outlined, color: colors.primary), const SizedBox(width: 12)],
+                          Expanded(
+                            child: InkWell(
+                              onTap: () async => context.push(() => const SelectedFilesPage()),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    files.length == 1 ? files.first.name : t.sendTab.selection.files(files: files.length),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  Text(files.fold<int>(0, (sum, file) => sum + file.size).asReadableFileSize, style: theme.textTheme.bodySmall),
+                                ],
                               ),
                             ),
-                            IconButton(
-                              tooltip: t.general.add,
-                              onPressed: () async => AddFileDialog.open(context: context, options: pickerOptions),
-                              icon: const Icon(Icons.add_rounded),
-                            ),
-                            IconButton(
-                              tooltip: t.general.edit,
-                              onPressed: () async => context.push(() => const SelectedFilesPage()),
-                              icon: const Icon(Icons.edit_outlined, size: 19),
-                            ),
-                            IconButton(
-                              tooltip: t.general.close,
-                              onPressed: () => context.ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction()),
-                              icon: const Icon(Icons.close_rounded, size: 20),
-                            ),
-                            const SizedBox(width: 4),
+                          ),
+                          IconButton(
+                            tooltip: t.general.add,
+                            onPressed: () async => AddFileDialog.open(context: context, options: pickerOptions),
+                            icon: const Icon(Icons.add_rounded),
+                          ),
+                          IconButton(
+                            tooltip: t.general.edit,
+                            onPressed: () async => context.push(() => const SelectedFilesPage()),
+                            icon: const Icon(Icons.edit_outlined, size: 19),
+                          ),
+                          IconButton(
+                            tooltip: t.general.close,
+                            onPressed: () => context.ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction()),
+                            icon: const Icon(Icons.close_rounded, size: 20),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+
+            final nearbyHeader = SizedBox(
+              height: short ? 48 : 58,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(t.sendTab.nearbyDevices, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ),
+                  tools,
+                ],
+              ),
+            );
+
+            final devicesList = ListView.builder(
+              padding: EdgeInsets.zero,
+              primary: false,
+              physics: const ClampingScrollPhysics(),
+              itemCount: devices.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return (windows || android)
+                      ? OnlineDevices(
+                          empty: empty,
+                          onDevice: (device, authorized) => vm.onTapDevice(context, device, authorized: authorized),
+                        )
+                      : empty ?? const SizedBox.shrink();
+                }
+                final device = devices[index - 1];
+                final favoriteEntry = vm.favoriteDevices.findDevice(device);
+                final name = vm.wiredPeers.contains(device.fingerprint)
+                    ? '${favoriteEntry?.alias ?? device.alias}  ·  ${transferEndpoints(device, native).length > 1
+                          ? t.up.fastTitle
+                          : native?.fingerprint == device.fingerprint
+                          ? t.up.nativeUsb
+                          : 'USB'}'
+                    : favoriteEntry?.alias;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Hero(
+                    tag: 'device-${device.ip}',
+                    child: vm.sendMode == SendMode.multiple
+                        ? _MultiSendDeviceListTile(
+                            device: device,
+                            isFavorite: favoriteEntry != null,
+                            nameOverride: name,
+                            vm: vm,
+                          )
+                        : DeviceListTile(
+                            device: device,
+                            isFavorite: favoriteEntry != null,
+                            nameOverride: name,
+                            onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
+                            onTap: () async => await vm.onTapDevice(context, device),
+                          ),
+                  ),
+                );
+              },
+            );
+
+            final troubleshootButton = Center(
+              child: TextButton.icon(
+                onPressed: () async => context.push(() => const TroubleshootPage()),
+                icon: const Icon(Icons.help_outline_rounded, size: 16),
+                label: Text(t.troubleshootPage.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            );
+
+            if (tabletSplit) {
+              return Padding(
+                padding: const EdgeInsets.all(24),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 340,
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            selectionSection,
+                            SizedBox(height: gap),
+                            const OnlinePanel(),
+                            const SizedBox(height: 10),
+                            const FastTransferHelp(),
+                            SizedBox(height: gap),
+                            troubleshootButton,
                           ],
                         ),
                       ),
                     ),
-                  if (checkPlatform([TargetPlatform.android]) && !compact) ...[
+                    const VerticalDivider(width: 32),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          nearbyHeader,
+                          Expanded(child: devicesList),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            return Padding(
+              padding: EdgeInsets.symmetric(horizontal: pad, vertical: short ? 10 : 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  selectionSection,
+                  if (android && !compact) ...[
                     SizedBox(height: gap),
-                    const FastTransferHelp(),
+                    SizedBox(
+                      height: short || small ? 50 : 58,
+                      child: Row(
+                        children: [
+                          const Expanded(child: OnlinePanel()),
+                          SizedBox(width: small ? 8 : 12),
+                          const Expanded(child: FastTransferHelp()),
+                        ],
+                      ),
+                    ),
                   ],
                   if (windows) ...[
                     SizedBox(height: gap),
@@ -260,77 +389,9 @@ class SendLayout extends StatelessWidget {
                   ],
                   SizedBox(height: gap),
                   Divider(height: 1, color: colors.outlineVariant.withValues(alpha: .6)),
-                  SizedBox(
-                    height: short ? 48 : 58,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(t.sendTab.nearbyDevices, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                            ),
-                          ),
-                        ),
-                        tools,
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView.builder(
-                      padding: EdgeInsets.zero,
-                      primary: false,
-                      physics: const ClampingScrollPhysics(),
-                      itemCount: devices.length + 1,
-                      itemBuilder: (context, index) {
-                        if (index == 0) {
-                          return windows
-                              ? OnlineDevices(
-                                  empty: empty,
-                                  onDevice: (device, authorized) => vm.onTapDevice(context, device, authorized: authorized),
-                                )
-                              : empty ?? const SizedBox.shrink();
-                        }
-                        final device = devices[index - 1];
-                        final favoriteEntry = vm.favoriteDevices.findDevice(device);
-                        final name = vm.wiredPeers.contains(device.fingerprint)
-                            ? '${favoriteEntry?.alias ?? device.alias}  ·  ${transferEndpoints(device, native).length > 1
-                                  ? t.up.fastTitle
-                                  : native?.fingerprint == device.fingerprint
-                                  ? t.up.nativeUsb
-                                  : 'USB'}'
-                            : favoriteEntry?.alias;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Hero(
-                            tag: 'device-${device.ip}',
-                            child: vm.sendMode == SendMode.multiple
-                                ? _MultiSendDeviceListTile(
-                                    device: device,
-                                    isFavorite: favoriteEntry != null,
-                                    nameOverride: name,
-                                    vm: vm,
-                                  )
-                                : DeviceListTile(
-                                    device: device,
-                                    isFavorite: favoriteEntry != null,
-                                    nameOverride: name,
-                                    onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
-                                    onTap: () async => await vm.onTapDevice(context, device),
-                                  ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: () async => context.push(() => const TroubleshootPage()),
-                      icon: const Icon(Icons.help_outline_rounded, size: 16),
-                      label: Text(t.troubleshootPage.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                  ),
+                  nearbyHeader,
+                  Expanded(child: devicesList),
+                  troubleshootButton,
                 ],
               ),
             );
@@ -397,7 +458,7 @@ class _ScanButton extends StatelessWidget {
     final animations = context.ref.watch(animationProvider);
 
     void refreshDevices() {
-      if (checkPlatform([TargetPlatform.windows])) unawaited(context.ref.read(onlineSessionProvider).refresh());
+      if (checkPlatform([TargetPlatform.windows, TargetPlatform.android])) unawaited(context.ref.read(onlineSessionProvider).refresh());
       context.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
     }
 

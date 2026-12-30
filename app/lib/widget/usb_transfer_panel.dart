@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -8,6 +9,7 @@ import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/util/native/mtp.dart';
 import 'package:localsend_app/util/native/usb_link.dart';
 import 'package:localsend_app/widget/transport_tile.dart';
+import 'package:path/path.dart' as p;
 import 'package:refena_flutter/refena_flutter.dart';
 
 typedef UsbTargets = ({List<MtpObject> phones, List<UsbLink> links});
@@ -248,6 +250,42 @@ class NativeUsbCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(hint, style: theme.textTheme.bodyMedium),
+            if (usb.status == -5 && theme.platform == TargetPlatform.windows) ...[
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                icon: const Icon(Icons.build_circle_outlined, size: 18),
+                label: const Text('安装 USB 直传驱动'),
+                onPressed: () async {
+                  final exeDir = p.dirname(Platform.resolvedExecutable);
+                  final helper = p.join(exeDir, 'driver', 'lsu_aoa_driver.exe');
+                  final inf = p.join(exeDir, 'driver', 'localsendup_aoa.inf');
+                  if (!File(helper).existsSync() || !File(inf).existsSync()) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('未找到驱动安装组件，请重新运行安装包')));
+                    }
+                    return;
+                  }
+                  try {
+                    await Process.start(
+                      'powershell.exe',
+                      [
+                        '-NoProfile',
+                        '-Command',
+                        "Start-Process -FilePath '${helper.replaceAll("'", "''")}' -ArgumentList '--install' -Verb RunAs -Wait",
+                      ],
+                      mode: ProcessStartMode.detached,
+                    );
+                    await Future<void>.delayed(const Duration(seconds: 2));
+                    if (!context.mounted) return;
+                    await context.ref.read(aoaMonitorProvider).refresh(approve: false);
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('驱动安装未完成或已取消授权')));
+                    }
+                  }
+                },
+              ),
+            ],
             if (connect || connected && theme.platform == TargetPlatform.windows) ...[
               const SizedBox(height: 10),
               if (connect)

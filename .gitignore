@@ -28,6 +28,7 @@
 /support/airhandup/
 .env
 .env.local
+app/android/online.properties
 *.pfx
 *.p12
 *.jks

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/network/online_session.dart';
 import 'package:localsend_app/util/native/airhand.dart';
+import 'package:localsend_app/widget/android_online_dialog.dart';
 import 'package:localsend_app/widget/transport_tile.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:path/path.dart' as p;
@@ -113,6 +114,16 @@ Future<void> _accountDialog(BuildContext context, OnlineSession service) async {
 }
 
 Future<void> _openOnline(BuildContext context, OnlineSession service) async {
+  if (Platform.isAndroid) {
+    if (service.busy) return;
+    if (service.user == null) {
+      await service.androidRestore();
+    }
+    if (context.mounted) {
+      await showAndroidAccountDialog(context, service);
+    }
+    return;
+  }
   if (service.busy || (service.connecting && !service.signingIn)) return;
   if (service.enabled || service.signingIn || service.error != null) {
     await _accountDialog(context, service);

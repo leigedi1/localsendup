@@ -1,0 +1,39 @@
+; localsendup Android Open Accessory (AOA) WinUSB driver INF
+; Uses Microsoft inbox winusb.inf/winusb.sys (WHQL signed).
+; Matches ONLY Google AOA Accessory IDs; never touches MTP/WPD or standard ADB.
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = USBDevice
+ClassGuid   = {88BAE032-5A81-49f0-BC3D-A4FF138216D6}
+Provider    = %ProviderName%
+CatalogFile = localsendup_aoa.cat
+DriverVer   = 12/30/2026,1.0.1.10001
+PnpLockdown = 1
+
+[Manufacturer]
+%ProviderName% = Standard,NTamd64
+
+[Standard.NTamd64]
+%DeviceName% = USB_Install, USB\VID_18D1&PID_2D00
+%DeviceName% = USB_Install, USB\VID_18D1&PID_2D01&MI_00
+%DeviceName% = USB_Install, USB\VID_18D1&PID_2D04&MI_00
+%DeviceName% = USB_Install, USB\VID_18D1&PID_2D05&MI_00
+
+[USB_Install]
+Include = winusb.inf
+Needs   = WINUSB.NT
+
+[USB_Install.Services]
+Include = winusb.inf
+Needs   = WINUSB.NT.Services
+
+[USB_Install.HW]
+AddReg = Dev_AddReg
+
+[Dev_AddReg]
+HKR,,DeviceInterfaceGUIDs,0x10000,"{F72FE0D4-CBCB-407D-8814-9ED673D0DD6B}","{6A7E4B91-8D2C-4F1A-B3E5-91C2A4D8F012}"
+
+[Strings]
+ProviderName = "localsendup"
+DeviceName   = "localsendup USB Accessory (WinUSB)"

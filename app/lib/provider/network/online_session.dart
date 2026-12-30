@@ -8,6 +8,7 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/util/native/airhand.dart';
+import 'package:localsend_app/util/native/android_online.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:path/path.dart' as p;
 import 'package:refena_flutter/refena_flutter.dart' hide ChangeNotifier;
@@ -27,9 +28,13 @@ const _resumeKey = 'up_online_resume';
 String _accountKey(int account) => sha256.convert(utf8.encode('localsendup-$account')).toString();
 
 Future<void> restoreOnline(Ref ref, SharedPreferences prefs) async {
+  final service = ref.read(onlineSessionProvider);
+  if (Platform.isAndroid) {
+    await service.androidRestore();
+    return;
+  }
   final expected = prefs.getString(_resumeKey);
   if (expected == null) return;
-  final service = ref.read(onlineSessionProvider);
   if (service.busy || service._generation != 0) return;
   final path = findAirhand();
   if (path != null) await service.start('status', path, expected: expected);
@@ -90,6 +95,14 @@ class OnlineSession extends ChangeNotifier {
   }
 
   String? sendError(OnlinePeer selected, int generation) {
+    if (Platform.isAndroid) {
+      if (!secure()) return t.up.requiresTls;
+      return enabled &&
+              generation == _generation &&
+              peers.any((p) => p.ready && p.device.port == selected.device.port && p.device.fingerprint == selected.device.fingerprint)
+          ? null
+          : t.up.peerGone;
+    }
     final path = exe;
     final pid = _pid;
     if (path == null || !running(path, pid ?? 0)) return t.up.notRunning;
@@ -130,6 +143,14 @@ class OnlineSession extends ChangeNotifier {
   }
 
   void cancel(bool logout) {
+    if (Platform.isAndroid) {
+      if (logout) {
+        unawaited(androidLogout());
+      } else {
+        unawaited(androidSetOnline(false));
+      }
+      return;
+    }
     final path = exe;
     final pid = _pid;
     _reset(logout: logout);
@@ -219,7 +240,193 @@ class OnlineSession extends ChangeNotifier {
     return {'action': 'status'};
   }
 
+  // ───────────────────────────── Android Standalone Mode ─────────────────────────────
+
+  String _androidHub = '';
+  String _androidPin = '';
+  bool _androidConfigured = false;
+  DateTime? _lastPublish;
+  bool _androidPublishing = false;
+
+  Future<void> androidRestore() async {
+    if (!Platform.isAndroid || busy) return;
+    try {
+      final st = await androidOnlineStatus();
+      _androidConfigured = st.configured;
+      _androidHub = st.hub;
+      _androidPin = st.pin;
+      if (st.loggedIn && st.account > 0) {
+        _account = st.account;
+        user = st.username;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<String?> androidLogin(String account, String password) async {
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      final st = await androidOnlineLogin(account, password);
+      _androidConfigured = st.configured;
+      _androidHub = st.hub;
+      _androidPin = st.pin;
+      _account = st.account;
+      user = st.username;
+      return null;
+    } catch (e) {
+      final msg = e.toString().replaceFirst(RegExp(r'^PlatformException\([^,]+,\s*'), '').replaceFirst(RegExp(r',.*\)$'), '');
+      error = msg;
+      return msg;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> androidRegister(String username, String password, String email) async {
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      final st = await androidOnlineRegister(username, password, email);
+      _androidConfigured = st.configured;
+      _androidHub = st.hub;
+      _androidPin = st.pin;
+      _account = st.account;
+      user = st.username;
+      return null;
+    } catch (e) {
+      final msg = e.toString().replaceFirst(RegExp(r'^PlatformException\([^,]+,\s*'), '').replaceFirst(RegExp(r',.*\)$'), '');
+      error = msg;
+      return msg;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> androidLogout() async {
+    await androidSetOnline(false);
+    _account = null;
+    user = null;
+    error = null;
+    notifyListeners();
+    try {
+      await androidOnlineLogout();
+    } catch (_) {}
+  }
+
+  Future<void> androidSetOnline(bool turnOn) async {
+    if (!Platform.isAndroid) return;
+    _timer?.cancel();
+    _timer = null;
+    _lastPublish = null;
+    _generation++;
+    peers = [];
+    enabled = false;
+    error = null;
+    if (!turnOn) {
+      rustOnlineStop();
+      notifyListeners();
+      try {
+        await androidOnlinePublish(null);
+      } catch (_) {}
+      return;
+    }
+    if (!secure()) {
+      error = t.up.requiresTls;
+      notifyListeners();
+      return;
+    }
+    if (!_androidConfigured || _androidHub.isEmpty) {
+      await androidRestore();
+    }
+    if (user == null || _account == null) {
+      error = t.up.auth;
+      notifyListeners();
+      return;
+    }
+    if (!_androidConfigured || _androidHub.isEmpty) {
+      error = t.up.onlineFileService;
+      notifyListeners();
+      return;
+    }
+    final me = device();
+    final rc = rustOnlineStart(
+      hub: _androidHub,
+      pin: _androidPin,
+      name: me.alias,
+      fingerprint: me.fingerprint.toUpperCase(),
+      port: me.port,
+    );
+    if (rc != 0) {
+      error = t.up.onlineFileService;
+      notifyListeners();
+      return;
+    }
+    _timer = Timer.periodic(const Duration(milliseconds: 1500), (_) => unawaited(refresh()));
+    notifyListeners();
+    await refresh();
+  }
+
+  Future<void> _refreshAndroid() async {
+    if (_polling || _timer == null) return;
+    _polling = true;
+    final generation = _generation;
+    try {
+      if (!secure()) {
+        await androidSetOnline(false);
+        error = t.up.requiresTls;
+        notifyListeners();
+        return;
+      }
+      final snap = rustOnlineSnapshot(device().fingerprint);
+      if (generation != _generation) return;
+      if (snap.state == 'error') {
+        enabled = false;
+        peers = [];
+        error = snap.error.isNotEmpty ? snap.error : t.up.onlineFileService;
+        notifyListeners();
+        return;
+      }
+      peers = snap.peers;
+      final now = DateTime.now();
+      if (snap.offer != null && !_androidPublishing && (_lastPublish == null || now.difference(_lastPublish!) >= const Duration(seconds: 6))) {
+        _androidPublishing = true;
+        _lastPublish = now;
+        try {
+          final res = await androidOnlinePublish(snap.offer);
+          if (generation == _generation) {
+            rustOnlineSetPeers(res.peers);
+            enabled = true;
+            error = null;
+          }
+        } catch (e) {
+          if (generation == _generation) {
+            if (e.toString().contains('unauthorized:')) {
+              await androidLogout();
+              error = t.up.auth;
+            } else {
+              error = t.up.failedAuth;
+            }
+          }
+        } finally {
+          _androidPublishing = false;
+        }
+      }
+      notifyListeners();
+    } finally {
+      _polling = false;
+    }
+  }
+
   Future<void> refresh() async {
+    if (Platform.isAndroid) {
+      await _refreshAndroid();
+      return;
+    }
     final path = exe;
     if (_polling || busy || path == null || _timer == null) return;
     _polling = true;

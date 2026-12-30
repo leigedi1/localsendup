@@ -6,6 +6,7 @@ import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/about/about_page.dart';
 import 'package:localsend_app/pages/settings/network_interfaces_page.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
+import 'package:localsend_app/provider/network/online_session.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
@@ -15,6 +16,7 @@ import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/widget/android_online_dialog.dart';
 import 'package:localsend_app/widget/custom_dropdown_button.dart';
 import 'package:localsend_app/widget/dialogs/custom_color_dialog.dart';
 import 'package:localsend_app/widget/dialogs/encryption_disabled_notice.dart';
@@ -52,73 +54,184 @@ enum _Category {
   };
 }
 
-class SettingsTab extends StatelessWidget {
+class SettingsTab extends StatefulWidget {
   const SettingsTab();
+  @override
+  State<SettingsTab> createState() => _SettingsTabState();
+}
+
+class _SettingsTabState extends State<SettingsTab> {
+  _Category _selected = _Category.appearance;
+
+  Widget _accountCard(BuildContext context) {
+    final service = context.ref.read(onlineSessionProvider);
+    final colors = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: service,
+      builder: (ctx, _) => Material(
+        color: colors.surfaceContainerLow,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: colors.outlineVariant.withValues(alpha: .5)),
+        ),
+        child: InkWell(
+          onTap: () => showAndroidAccountDialog(ctx, service),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: (service.enabled ? colors.primary : colors.outline).withValues(alpha: .12),
+                  child: Icon(
+                    Icons.account_circle_outlined,
+                    color: service.enabled ? colors.primary : colors.onSurfaceVariant,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(service.user ?? t.up.login, style: Theme.of(ctx).textTheme.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(
+                        service.enabled
+                            ? (service.peers.isEmpty ? t.up.waiting : '已发现 ${service.peers.length} 台设备')
+                            : service.user != null
+                            ? 'Airhandup · 点击开启在线传输'
+                            : 'Airhandup 账户',
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 19, color: colors.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return ResponsiveListView(
-      maxWidth: 720,
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(t.settingsTab.title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 20),
-        LayoutBuilder(
-          builder: (context, box) {
-            final double width = box.maxWidth >= 460 ? (box.maxWidth - 12) / 2 : box.maxWidth;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final section in _Category.values)
-                  if (section != _Category.desktop || checkPlatformIsDesktop())
-                    SizedBox(
-                      width: width,
-                      child: Material(
-                        color: colors.surfaceContainerLow,
-                        clipBehavior: Clip.antiAlias,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(color: colors.outlineVariant.withValues(alpha: .5)),
+    final android = theme.platform == TargetPlatform.android;
+    final categories = [
+      for (final section in _Category.values)
+        if (section != _Category.desktop || checkPlatformIsDesktop()) section,
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (android && box.maxWidth >= 820) {
+          final current = categories.contains(_selected) ? _selected : _Category.appearance;
+          return Row(
+            children: [
+              SizedBox(
+                width: 280,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(t.settingsTab.title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    _accountCard(context),
+                    const SizedBox(height: 14),
+                    for (final section in categories)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: ListTile(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          selected: section == current,
+                          selectedTileColor: colors.secondaryContainer,
+                          leading: Icon(section.icon, size: 20),
+                          title: Text(section.title, style: theme.textTheme.titleSmall),
+                          onTap: () => setState(() => _selected = section),
                         ),
-                        child: InkWell(
-                          onTap: () => context.push(() => section == _Category.about ? const AboutPage() : _CategoryPage(section)),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 18,
-                                  backgroundColor: colors.primary.withValues(alpha: .08),
-                                  child: Icon(section.icon, color: colors.primary, size: 20),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(child: Text(section.title, style: theme.textTheme.titleSmall)),
-                                Icon(Icons.chevron_right_rounded, size: 19, color: colors.onSurfaceVariant),
-                              ],
+                      ),
+                  ],
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: current == _Category.about ? const AboutPage() : _CategoryPage(current, embedded: true),
+              ),
+            ],
+          );
+        }
+
+        return ResponsiveListView(
+          maxWidth: 720,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(t.settingsTab.title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 16),
+            if (android) ...[
+              _accountCard(context),
+              const SizedBox(height: 14),
+            ],
+            LayoutBuilder(
+              builder: (context, inner) {
+                final double width = inner.maxWidth >= 460 ? (inner.maxWidth - 12) / 2 : inner.maxWidth;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final section in categories)
+                      SizedBox(
+                        width: width,
+                        child: Material(
+                          color: colors.surfaceContainerLow,
+                          clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: colors.outlineVariant.withValues(alpha: .5)),
+                          ),
+                          child: InkWell(
+                            onTap: () => context.push(() => section == _Category.about ? const AboutPage() : _CategoryPage(section)),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 18,
+                                    backgroundColor: colors.primary.withValues(alpha: .08),
+                                    child: Icon(section.icon, color: colors.primary, size: 20),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: Text(section.title, style: theme.textTheme.titleSmall)),
+                                  Icon(Icons.chevron_right_rounded, size: 19, color: colors.onSurfaceVariant),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-              ],
-            );
-          },
-        ),
-      ],
+                  ],
+                );
+              },
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
 class _CategoryPage extends StatelessWidget {
   final _Category section;
-  const _CategoryPage(this.section);
+  final bool embedded;
+  const _CategoryPage(this.section, {this.embedded = false});
   @override
   Widget build(BuildContext context) {
     Translations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(section.title)),
+      appBar: AppBar(title: Text(section.title), automaticallyImplyLeading: !embedded),
       body: ViewModelBuilder(
         provider: (ref) => settingsTabControllerProvider,
         builder: (context, vm) {

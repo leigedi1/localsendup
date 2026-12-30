@@ -1,5 +1,5 @@
 #define AppName "localsendup"
-#define AppRelease "0.0.3-beta.1"
+#define AppRelease "1.0.1"
 #define ExeName "localsendup.exe"
 #ifndef ReleaseDir
 #define ReleaseDir "..\..\app\build\windows\x64\runner\Release"
@@ -14,8 +14,8 @@ AppId={{39A84162-3D20-44F1-B1AF-204B9C95C73A}
 AppName={#AppName}
 AppVersion={#AppRelease}
 AppVerName={#AppName} {#AppRelease}
-VersionInfoVersion=0.0.3.6
-VersionInfoProductVersion=0.0.3.6
+VersionInfoVersion=1.0.1.10001
+VersionInfoProductVersion=1.0.1.10001
 VersionInfoProductTextVersion={#AppRelease}
 PrivilegesRequired=lowest
 DefaultDirName={code:DefaultPath}
@@ -35,7 +35,8 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-CloseApplications=yes
+CloseApplications=force
+CloseApplicationsFilter=*.exe,*.dll
 RestartApplications=no
 
 [Languages]
@@ -54,6 +55,7 @@ chinesesimplified.ButtonNext=安装(&I)
 Source: "{#ReleaseDir}\localsend_app.exe"; DestDir: "{app}"; DestName: "{#ExeName}"; Flags: ignoreversion
 Source: "{#ReleaseDir}\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}\data\*"; DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ReleaseDir}\driver\*"; DestDir: "{app}\driver"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\windows\x64\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
@@ -62,6 +64,7 @@ Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#ExeName}"
 Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"
 
 [Run]
+Filename: "{app}\driver\lsu_aoa_driver.exe"; Parameters: "--install"; Verb: "runas"; Flags: shellexec waituntilterminated skipifsilent; Check: NeedsAoaDriver
 Filename: "{app}\{#ExeName}"; Flags: nowait skipifsilent; WorkingDir: "{app}"
 
 [Code]
@@ -110,6 +113,46 @@ begin
     Log('Recommended folder: ' + PreferredPath);
   end;
   Result := PreferredPath;
+end;
+
+function RegisterWindowMessageW(lpString: String): Cardinal;
+  external 'RegisterWindowMessageW@user32.dll stdcall';
+
+function PostMessageW(hWnd: HWND; Msg: Cardinal; wParam: LongInt; lParam: LongInt): Boolean;
+  external 'PostMessageW@user32.dll stdcall';
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  MsgId: Cardinal;
+  ResultCode: Integer;
+  I: Integer;
+begin
+  MsgId := RegisterWindowMessageW('localsendup_shutdown_request');
+  if MsgId <> 0 then
+    PostMessageW(HWND_BROADCAST, MsgId, 0, 0);
+  // Give the running app up to 2.5s to exit gracefully.
+  for I := 0 to 9 do
+  begin
+    if FindWindowByClassName('FLUTTER_RUNNER_WIN32_WINDOW') = 0 then
+      Break;
+    Sleep(250);
+  end;
+  // Fallback force-close only if the window/process is still lingering.
+  if FindWindowByClassName('FLUTTER_RUNNER_WIN32_WINDOW') <> 0 then
+  begin
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM {#ExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Sleep(400);
+  end;
+  Result := '';
+end;
+
+function NeedsAoaDriver: Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := True;
+  if Exec(ExpandConstant('{app}\driver\lsu_aoa_driver.exe'), '--check', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Result := (ResultCode <> 0);
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);

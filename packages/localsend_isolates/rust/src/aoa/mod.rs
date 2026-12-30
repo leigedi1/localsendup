@@ -65,8 +65,8 @@ pub extern "C" fn lsu_aoa_poll(fd: i32, approved: i64) -> i32 {
                 let Ok(addr) = listener.local_addr() else {
                     return;
                 };
-                let (raw_tx, mut raw_rx) = mpsc::channel::<Bytes>(32);
-                let (wire_tx, mut wire_rx) = mpsc::channel::<Bytes>(32);
+                let (raw_tx, mut raw_rx) = mpsc::channel::<Bytes>(128);
+                let (wire_tx, mut wire_rx) = mpsc::channel::<Bytes>(128);
                 let reader = device.clone();
                 let cancel = stop.clone();
                 std::thread::spawn(move || {
@@ -157,7 +157,7 @@ fn attach<S: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
     wire: &mpsc::Sender<Bytes>,
     ended: &mpsc::Sender<u32>,
 ) {
-    let (tx, mut rx) = mpsc::channel::<Bytes>(32);
+    let (tx, mut rx) = mpsc::channel::<Bytes>(128);
     streams.insert(id, tx);
     let wire = wire.clone();
     let ended = ended.clone();
@@ -239,7 +239,7 @@ async fn run(
                                 if wire.send(frame(CLOSE,id,&[])).await.is_err(){return;}
                                 continue;
                             }
-                            let (a,b)=tokio::io::duplex(128*1024);
+                            let (a,b)=tokio::io::duplex(512*1024);
                             let server=service.clone();
                             tokio::spawn(async move{server.serve(a).await;});
                             attach(b,id,&mut streams,&wire,&ended);

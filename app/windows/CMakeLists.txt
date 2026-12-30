@@ -75,6 +75,12 @@ set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}")
 install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)
 
+install(TARGETS lsu_aoa_driver RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/driver"
+  COMPONENT Runtime)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/driver/localsendup_aoa.inf"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/driver"
+  COMPONENT Runtime)
+
 # The signed installer builds the MSIX share helper separately. A local
 # portable build has no package identity and can run without those files.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/localsend_msix_helper.msix")

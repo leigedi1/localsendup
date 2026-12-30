@@ -37,10 +37,20 @@ void FlutterWindow::OnDestroy() {
   Win32Window::OnDestroy();
 }
 
+namespace {
+const UINT kLsuShutdownMessage = ::RegisterWindowMessageW(L"localsendup_shutdown_request");
+}  // namespace
+
 LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == kLsuShutdownMessage && kLsuShutdownMessage != 0) {
+    ::DestroyWindow(hwnd);
+    ::PostQuitMessage(0);
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
@@ -52,6 +62,14 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   switch (message) {
+    case WM_QUERYENDSESSION:
+      return TRUE;
+    case WM_ENDSESSION:
+      if (wparam != 0) {
+        ::DestroyWindow(hwnd);
+        ::PostQuitMessage(0);
+      }
+      return 0;
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;

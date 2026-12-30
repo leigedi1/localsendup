@@ -59,7 +59,8 @@ std::vector<GUID> interfaces(HDEVINFO set, SP_DEVINFO_DATA& dev) {
     }
     RegCloseKey(key);
   }
-  // Standard Android WinUSB interface, including the official ADB driver.
+  // Custom localsendup AOA GUID + standard Android WinUSB interface.
+  guids.push_back({0x6a7e4b91, 0x8d2c, 0x4f1a, {0xb3, 0xe5, 0x91, 0xc2, 0xa4, 0xd8, 0xf0, 0x12}});
   guids.push_back({0xf72fe0d4, 0xcbcb, 0x407d, {0x88, 0x14, 0x9e, 0xd6, 0x73, 0xd0, 0xdd, 0x6b}});
   return guids;
 }
@@ -95,6 +96,11 @@ std::unique_ptr<Device> open_candidate(Candidate& c) {
       }
       if (!d->in || !d->out) continue;
       ULONG read_timeout = 8000, write_timeout = 12000;
+      UCHAR enable = TRUE, disable = FALSE;
+      WinUsb_SetPipePolicy(d->usb, d->in, AUTO_CLEAR_STALL, sizeof(UCHAR), &enable);
+      WinUsb_SetPipePolicy(d->usb, d->in, ALLOW_PARTIAL_READS, sizeof(UCHAR), &enable);
+      WinUsb_SetPipePolicy(d->usb, d->out, AUTO_CLEAR_STALL, sizeof(UCHAR), &enable);
+      WinUsb_SetPipePolicy(d->usb, d->out, SHORT_PACKET_TERMINATE, sizeof(UCHAR), &disable);
       if (WinUsb_SetPipePolicy(d->usb, d->in, PIPE_TRANSFER_TIMEOUT, sizeof(ULONG), &read_timeout) &&
           WinUsb_SetPipePolicy(d->usb, d->out, PIPE_TRANSFER_TIMEOUT, sizeof(ULONG), &write_timeout))
         return d;

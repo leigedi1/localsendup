@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show lerpDouble;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
+import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/network/aoa_provider.dart';
 import 'package:localsend_app/provider/network/usb_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
@@ -93,9 +95,12 @@ class _HomePageState extends State<HomePage> with Refena {
         _accessory = accessory;
       }
       if (mounted && Platform.isAndroid) {
+        final prefs = await SharedPreferences.getInstance();
+        if (!mounted) return;
         final monitor = ref.read(usbMonitorProvider);
         monitor.start();
         _monitor = monitor;
+        await restoreOnline(ref, prefs);
       }
       if (mounted && Platform.isWindows) {
         final prefs = await SharedPreferences.getInstance();
@@ -150,16 +155,32 @@ class _HomePageState extends State<HomePage> with Refena {
       child: ResponsiveBuilder(
         builder: (sizingInformation) {
           final windows = Theme.of(context).platform == TargetPlatform.windows;
+          final android = Theme.of(context).platform == TargetPlatform.android;
           final width = MediaQuery.sizeOf(context).width;
-          final mobile = !windows && sizingInformation.isMobile;
-          final expanded = windows ? !(_collapsed ?? width < 700) && width >= 480 : sizingInformation.isDesktop;
+          final isTablet = android && sizingInformation.isTablet;
+          final useSmoothRail = windows || isTablet;
+          final mobile = !useSmoothRail && sizingInformation.isMobile;
+          final expanded = windows
+              ? !(_collapsed ?? width < 700) && width >= 480
+              : isTablet
+              ? !(_collapsed ?? width < 900) && width >= 720
+              : sizingInformation.isDesktop;
           return Scaffold(
             body: TvSideMenuFocus(
               selectedIndex: vm.currentTab.index,
               menu: mobile
                   ? null
+                  : useSmoothRail
+                  ? RepaintBoundary(
+                      child: _CollapsibleSideRail(
+                        expanded: expanded,
+                        selectedTab: vm.currentTab,
+                        onSelect: vm.changeTab,
+                        onToggle: (windows ? width >= 480 : width >= 720) ? () => _toggleRail(expanded) : null,
+                      ),
+                    )
                   : NavigationRail(
-                      selectedIndex: windows && vm.currentTab == HomeTab.settings ? null : vm.currentTab.index,
+                      selectedIndex: vm.currentTab.index,
                       onDestinationSelected: (index) => vm.changeTab(HomeTab.values[index]),
                       extended: expanded,
                       minWidth: 64,
@@ -167,38 +188,8 @@ class _HomePageState extends State<HomePage> with Refena {
                       scrollable: true,
                       groupAlignment: -1,
                       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-                      leading: windows
-                          ? RailBrand(expanded: expanded, onTap: width < 480 ? null : () => _toggleRail(expanded))
-                          : const SizedBox(height: 16),
-                      trailingAtBottom: true,
-                      trailing: windows
-                          ? Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
-                              child: Tooltip(
-                                message: HomeTab.settings.label,
-                                child: Material(
-                                  color: vm.currentTab == HomeTab.settings ? Theme.of(context).colorScheme.secondaryContainer : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(24),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: InkWell(
-                                    onTap: () => vm.changeTab(HomeTab.settings),
-                                    child: SizedBox(
-                                      height: 48,
-                                      width: expanded ? 134 : 48,
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          const Icon(Icons.settings_outlined),
-                                          if (expanded) ...[const SizedBox(width: 12), Text(HomeTab.settings.label)],
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            )
-                          : null,
-                      destinations: HomeTab.values.where((tab) => !windows || tab != HomeTab.settings).map((tab) {
+                      leading: const SizedBox(height: 16),
+                      destinations: HomeTab.values.map((tab) {
                         return NavigationRailDestination(
                           // The initial tab, not the current one: the tab is only set after the first frame.
                           icon: _RailIcon(icon: tab.icon, autofocus: tab == widget.initialTab),
@@ -208,33 +199,35 @@ class _HomePageState extends State<HomePage> with Refena {
                     ),
               page: SafeArea(
                 left: mobile,
-                child: Stack(
-                  children: [
-                    PageView(
-                      controller: vm.controller,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: const [
-                        ReceiveTab(),
-                        SendTab(),
-                        SettingsTab(),
-                      ],
-                    ),
-                    if (_dragAndDropIndicator)
-                      Container(
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).scaffoldBackgroundColor,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.file_download, size: 128),
-                            const SizedBox(height: 30),
-                            Text(t.sendTab.placeItems, style: Theme.of(context).textTheme.titleLarge),
-                          ],
-                        ),
+                child: RepaintBoundary(
+                  child: Stack(
+                    children: [
+                      PageView(
+                        controller: vm.controller,
+                        physics: const NeverScrollableScrollPhysics(),
+                        children: const [
+                          ReceiveTab(),
+                          SendTab(),
+                          SettingsTab(),
+                        ],
                       ),
-                  ],
+                      if (_dragAndDropIndicator)
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).scaffoldBackgroundColor,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.file_download, size: 128),
+                              const SizedBox(height: 30),
+                              Text(t.sendTab.placeItems, style: Theme.of(context).textTheme.titleLarge),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -295,17 +288,164 @@ class _RailIconState extends State<_RailIcon> {
   }
 }
 
-class RailBrand extends StatelessWidget {
+/// Smoothly animated collapsible side rail for Windows and Android Tablets.
+/// Keeps icon positions anchored and clips/fades labels on a single curved controller.
+class _CollapsibleSideRail extends StatefulWidget {
   final bool expanded;
-  final VoidCallback? onTap;
-  const RailBrand({required this.expanded, required this.onTap});
+  final HomeTab selectedTab;
+  final ValueChanged<HomeTab> onSelect;
+  final VoidCallback? onToggle;
+
+  const _CollapsibleSideRail({
+    required this.expanded,
+    required this.selectedTab,
+    required this.onSelect,
+    required this.onToggle,
+  });
+
+  @override
+  State<_CollapsibleSideRail> createState() => _CollapsibleSideRailState();
+}
+
+class _CollapsibleSideRailState extends State<_CollapsibleSideRail> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    value: widget.expanded ? 1.0 : 0.0,
+    duration: const Duration(milliseconds: 220),
+  );
+  late final Animation<double> _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
+
+  @override
+  void didUpdateWidget(_CollapsibleSideRail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.expanded != oldWidget.expanded) {
+      final animate = context.ref.read(animationProvider);
+      if (!animate) {
+        _controller.value = widget.expanded ? 1.0 : 0.0;
+      } else if (widget.expanded) {
+        _controller.forward(); // ignore: discarded_futures
+      } else {
+        _controller.reverse(); // ignore: discarded_futures
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _buildItem(BuildContext context, HomeTab tab, double t) {
+    final colors = Theme.of(context).colorScheme;
+    final selected = widget.selectedTab == tab;
+    final labelOpacity = ((t - 0.3) / 0.7).clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Tooltip(
+        message: widget.expanded ? '' : tab.label,
+        child: Material(
+          color: selected ? colors.secondaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => widget.onSelect(tab),
+            child: SizedBox(
+              height: 46,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 48,
+                    child: Center(
+                      child: Icon(
+                        tab.icon,
+                        size: 22,
+                        color: selected ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (t > 0.02)
+                    Expanded(
+                      child: ClipRect(
+                        child: Opacity(
+                          opacity: labelOpacity,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              tab.label,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.clip,
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                color: selected ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    return AnimatedBuilder(
+      animation: _curve,
+      builder: (context, _) {
+        final t = _curve.value;
+        final width = lerpDouble(68, 168, t)!;
+        return Container(
+          width: width,
+          color: colors.surfaceContainerLow,
+          child: SafeArea(
+            right: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: RailBrand(expanded: widget.expanded, progress: t, onTap: widget.onToggle),
+                ),
+                _buildItem(context, HomeTab.receive, t),
+                _buildItem(context, HomeTab.send, t),
+                const Spacer(),
+                _buildItem(context, HomeTab.settings, t),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class RailBrand extends StatelessWidget {
+  final bool expanded;
+  final double progress;
+  final VoidCallback? onTap;
+  const RailBrand({required this.expanded, this.progress = -1, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final anim = progress < 0 ? (expanded ? 1.0 : 0.0) : progress;
+    final width = lerpDouble(44, 144, anim)!;
+    final label = expanded ? t.up.collapse : t.up.expand;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 22),
+      padding: const EdgeInsets.symmetric(vertical: 20),
       child: Tooltip(
-        message: expanded ? t.up.collapse : t.up.expand,
+        message: label,
         child: Material(
           color: colors.onSurface,
           borderRadius: BorderRadius.circular(12),
@@ -314,12 +454,27 @@ class RailBrand extends StatelessWidget {
             onTap: onTap,
             child: SizedBox(
               height: 42,
-              width: expanded ? 134 : 44,
+              width: width,
               child: Center(
-                child: Text(
-                  expanded ? appDisplayName : 'up',
-                  style: TextStyle(fontSize: expanded ? 18 : 22, fontWeight: FontWeight.w800, letterSpacing: -.7, color: colors.surface),
-                ),
+                child: anim > 0.45
+                    ? Opacity(
+                        opacity: ((anim - 0.45) / 0.55).clamp(0.0, 1.0),
+                        child: Text(
+                          appDisplayName,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.6, color: colors.surface),
+                        ),
+                      )
+                    : Opacity(
+                        opacity: ((0.45 - anim) / 0.45).clamp(0.0, 1.0),
+                        child: Text(
+                          'up',
+                          maxLines: 1,
+                          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.7, color: colors.surface),
+                        ),
+                      ),
               ),
             ),
           ),
