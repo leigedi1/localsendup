@@ -184,6 +184,11 @@ class MainActivity : FlutterActivity() {
                     } == true
                     result.success(attached)
                 }
+                "onlineRoute" -> onlineAccount.runAsync(
+                    { onlineAccount.route() },
+                    { v -> runOnUiThread { result.success(v) } },
+                    { e -> runOnUiThread { result.error("ONLINE_ERROR", e, null) } },
+                )
                 "onlineStatus" -> onlineAccount.runAsync(
                     { onlineAccount.status() },
                     { v -> runOnUiThread { result.success(v) } },

@@ -3,6 +3,7 @@ package org.localsend.localsend_app
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.util.AtomicFile
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,12 +30,11 @@ private class OnlineHttpException(val status: Int, message: String) : IllegalSta
  * Uses separate non-exportable Android Keystore keys for token sealing and request proofs.
  */
 class OnlineAccount(context: Context) {
-    val endpoint: String = BuildConfig.ONLINE_ENDPOINT.trim().trimEnd('/')
-    val hub: String = BuildConfig.ONLINE_HUB.trim()
-    val pin: String = BuildConfig.ONLINE_PIN.trim()
-    val configured: Boolean get() = endpoint.startsWith("https://") && hub.isNotEmpty()
-
-    private val file = File(context.applicationContext.filesDir, "online_session.json")
+    private val endpoint = "https://local.wole110.me/mobile/v1"
+    private var lease = ""
+    private var renewAt = 0L
+    private val legacy = File(context.applicationContext.filesDir, "online_session.json")
+    private val file = AtomicFile(File(context.applicationContext.noBackupFilesDir, "online_session.v2"))
     private val executor = Executors.newSingleThreadExecutor()
     private val store by lazy { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }
     private val storageKey by lazy {
@@ -77,6 +77,7 @@ class OnlineAccount(context: Context) {
     private fun ensureLoaded() {
         if (loaded) return
         loaded = true
+        File(legacy.parentFile, "online_session.json.tmp").delete()
         load()
     }
 
@@ -85,9 +86,9 @@ class OnlineAccount(context: Context) {
             try {
                 onSuccess(block())
             } catch (e: OnlineHttpException) {
-                onError(if (e.status == 401) "unauthorized:${e.message}" else (e.message ?: "HTTP ${e.status}"))
+                onError(if (e.status == 401) "unauthorized:401" else "HTTP ${e.status}")
             } catch (e: Exception) {
-                onError(e.message ?: "network_error")
+                onError("network_error")
             }
         }
     }
@@ -133,14 +134,25 @@ class OnlineAccount(context: Context) {
 
     @Synchronized
     private fun load() {
-        if (!configured || !file.exists()) return
+        val old = !file.baseFile.exists() && legacy.exists()
+        if (!old && !file.baseFile.exists()) return
         runCatching {
-            val o = JSONObject(file.readText(Charsets.UTF_8))
-            if (o.optString("endpoint") != endpoint) return
-            val sealed = o.optString("sealed")
-            if (sealed.isEmpty()) return
-            token = open(sealed)
-            userJson = o.optJSONObject("user")
+            val o = if (old) JSONObject(legacy.readText(Charsets.UTF_8))
+                    else JSONObject(open(String(file.readFully(), Charsets.UTF_8)))
+            if (o.getString("endpoint") != endpoint) {
+                // Do not forward a credential issued for a different origin.
+                legacy.delete()
+                file.delete()
+                return
+            }
+            val saved = if (old) open(o.getString("sealed")) else o.getString("token")
+            val user = o.getJSONObject("user")
+            require(saved.isNotEmpty())
+            if (old) persist(saved, user) else {
+                token = saved
+                userJson = user
+                legacy.delete()
+            }
         }.onFailure {
             token = ""
             userJson = null
@@ -149,31 +161,43 @@ class OnlineAccount(context: Context) {
 
     @Synchronized
     private fun persist(newToken: String, newUser: JSONObject?) {
-        token = newToken
-        userJson = newUser
+        if (newToken != token || newToken.isEmpty()) {
+            lease = ""
+            renewAt = 0
+        }
         if (newToken.isEmpty() || newUser == null) {
+            token = ""
+            userJson = null
+            legacy.delete()
             file.delete()
             return
         }
-        val o = JSONObject()
+        val session = JSONObject()
             .put("endpoint", endpoint)
-            .put("sealed", seal(newToken))
+            .put("token", newToken)
             .put("user", newUser)
-        val tmp = File(file.parentFile, "${file.name}.tmp")
-        tmp.writeText(o.toString(), Charsets.UTF_8)
-        if (!tmp.renameTo(file)) {
-            file.writeText(o.toString(), Charsets.UTF_8)
-            tmp.delete()
+        val ciphertext = seal(session.toString()).toByteArray(Charsets.UTF_8)
+        val stream = file.startWrite()
+        try {
+            stream.write(ciphertext)
+            file.finishWrite(stream)
+        } catch (e: Exception) {
+            file.failWrite(stream)
+            throw e
         }
+        token = newToken
+        userJson = newUser
+        legacy.delete()
     }
 
-    private fun request(method: String, path: String, body: JSONObject? = null, bearer: String = token): JSONObject {
-        check(configured) { "在线账户服务未配置" }
+    private fun request(method: String, path: String, body: JSONObject? = null, bearer: String = token, route: Boolean = false): JSONObject {
         val conn = URL("$endpoint$path").openConnection() as HttpsURLConnection
         try {
             conn.requestMethod = method
             conn.instanceFollowRedirects = false
             conn.useCaches = false
+            if (route) conn.setRequestProperty("X-Lsu-Route", "1")
+            if (path == "/api/localsendup") conn.setRequestProperty("X-Lsu-Lease", lease)
             conn.connectTimeout = 12_000
             conn.readTimeout = 12_000
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -187,11 +211,20 @@ class OnlineAccount(context: Context) {
                 conn.outputStream.use { it.write(bytes) }
             }
             val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (code !in 200..299) {
-                val msg = runCatching { JSONObject(text).getString("error") }.getOrNull() ?: "请求失败 ($code)"
-                throw OnlineHttpException(code, msg)
+                runCatching { conn.errorStream?.close() }
+                throw OnlineHttpException(code, "HTTP $code")
+            }
+            val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                val chunk = CharArray(4096)
+                val result = StringBuilder()
+                while (true) {
+                    val count = reader.read(chunk)
+                    if (count < 0) break
+                    require(result.length + count <= 1024 * 1024)
+                    result.append(chunk, 0, count)
+                }
+                result.toString()
             }
             return runCatching { JSONObject(text) }.getOrElse {
                 throw OnlineHttpException(code, "服务返回格式异常")
@@ -202,9 +235,6 @@ class OnlineAccount(context: Context) {
     }
 
     private fun statusMap(user: JSONObject?): Map<String, Any?> = mapOf(
-        "configured" to configured,
-        "hub" to hub,
-        "pin" to pin,
         "loggedIn" to (user != null && token.isNotEmpty()),
         "account" to (user?.optLong("id") ?: 0L),
         "username" to (user?.optString("username") ?: ""),
@@ -213,13 +243,14 @@ class OnlineAccount(context: Context) {
 
     fun status(): Map<String, Any?> {
         ensureLoaded()
-        if (!configured) return statusMap(null)
         val currentToken = token
         if (currentToken.isEmpty()) return statusMap(null)
         return try {
             val res = request("GET", "/api/auth/me", null, currentToken)
             val user = res.optJSONObject("user")
-            if (user != null && token == currentToken) persist(currentToken, user)
+            if (user != null && token == currentToken && user.toString() != userJson?.toString()) {
+                persist(currentToken, user)
+            }
             statusMap(user)
         } catch (e: OnlineHttpException) {
             if (e.status == 401 && token == currentToken) persist("", null)
@@ -254,10 +285,38 @@ class OnlineAccount(context: Context) {
         ensureLoaded()
         val currentToken = token
         persist("", null)
-        if (currentToken.isNotEmpty() && configured) {
+        if (currentToken.isNotEmpty()) {
             runCatching { request("POST", "/api/auth/logout", JSONObject(), currentToken) }
         }
         return statusMap(null)
+    }
+
+    // Called on the serial account executor. The lease never crosses into Dart.
+    fun route(): Map<String, String> {
+        ensureLoaded()
+        if (token.isEmpty()) throw OnlineHttpException(401, "unauthorized")
+        val result = try {
+            request("GET", "/api/auth/me", route = true)
+        } catch (e: OnlineHttpException) {
+            if (e.status == 401) persist("", null)
+            throw e
+        }
+        require(result.getLong("account") == userJson?.getLong("id"))
+        val hub = result.getString("hub")
+        val pin = result.getString("pin")
+        val ttl = result.getInt("ttl")
+        val ticket = result.getString("lease")
+        require(hub.matches(Regex("[0-9.]{7,15}:[0-9]{1,5}")) && hub.substringAfter(':').toInt() in 1..65535)
+        val octets = hub.substringBefore(':').split('.').map { it.toInt() }
+        require(octets.size == 4 && octets.all { it in 0..255 })
+        val ip = java.net.InetAddress.getByAddress(octets.map { it.toByte() }.toByteArray())
+        require(!ip.isAnyLocalAddress && !ip.isLoopbackAddress && !ip.isSiteLocalAddress &&
+                !ip.isLinkLocalAddress && !ip.isMulticastAddress)
+        require(pin.matches(Regex("[a-fA-F0-9]{64}")) && ttl in 60..600)
+        require(ticket.matches(Regex("[0-9]{10}[.][0-9a-f]{64}")))
+        lease = ticket
+        renewAt = android.os.SystemClock.elapsedRealtime() + (ttl - 30) * 1000L
+        return mapOf("hub" to hub, "pin" to pin)
     }
 
     fun publishOffer(offerJson: String?): String {
@@ -271,7 +330,15 @@ class OnlineAccount(context: Context) {
             body.put("offer", JSONObject(offerJson))
         }
         return try {
-            val res = request("POST", "/api/localsendup", body, currentToken)
+            if (android.os.SystemClock.elapsedRealtime() >= renewAt || lease.isEmpty()) route()
+            val res = try {
+                request("POST", "/api/localsendup", body, currentToken)
+            } catch (e: OnlineHttpException) {
+                // A restarted gateway invalidates its old leases before forwarding.
+                if (e.status != 428) throw e
+                route()
+                request("POST", "/api/localsendup", body, currentToken)
+            }
             JSONObject()
                 .put("account", res.optLong("account", userJson?.optLong("id") ?: 0L))
                 .put("peers", res.optJSONArray("peers") ?: JSONArray())

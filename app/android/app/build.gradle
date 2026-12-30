@@ -12,17 +12,6 @@ if (localPropertiesFile.exists()) {
     }
 }
 
-def onlineProperties = new Properties()
-def onlinePropertiesFile = rootProject.file('online.properties')
-if (onlinePropertiesFile.exists()) {
-    onlinePropertiesFile.withReader('UTF-8') { reader ->
-        onlineProperties.load(reader)
-    }
-}
-def onlineEndpoint = (project.findProperty('lsu.onlineEndpoint') ?: onlineProperties.getProperty('onlineEndpoint') ?: '').toString().trim().replace('"', '')
-def onlineHub = (project.findProperty('lsu.onlineHub') ?: onlineProperties.getProperty('onlineHub') ?: '').toString().trim().replace('"', '')
-def onlinePin = (project.findProperty('lsu.onlinePin') ?: onlineProperties.getProperty('onlinePin') ?: '').toString().trim().replace('"', '')
-
 def flutterVersionCode = localProperties.getProperty('flutter.versionCode')
 if (flutterVersionCode == null) {
     flutterVersionCode = '1'
@@ -63,9 +52,6 @@ android {
         targetSdkVersion 37
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
-        buildConfigField "String", "ONLINE_ENDPOINT", "\"${onlineEndpoint}\""
-        buildConfigField "String", "ONLINE_HUB", "\"${onlineHub}\""
-        buildConfigField "String", "ONLINE_PIN", "\"${onlinePin}\""
         ndk {
             abiFilters "arm64-v8a"
         }

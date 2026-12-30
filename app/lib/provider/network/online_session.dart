@@ -262,9 +262,6 @@ class OnlineSession extends ChangeNotifier {
 
   // ───────────────────────────── Android Standalone Mode ─────────────────────────────
 
-  String _androidHub = '';
-  String _androidPin = '';
-  bool _androidConfigured = false;
   int _androidPort = 0;
   String _androidAlias = '';
   String _androidFingerprint = '';
@@ -277,9 +274,6 @@ class OnlineSession extends ChangeNotifier {
     if (!Platform.isAndroid || busy) return;
     try {
       final st = await androidOnlineStatus();
-      _androidConfigured = st.configured;
-      _androidHub = st.hub;
-      _androidPin = st.pin;
       if (st.loggedIn && st.account > 0) {
         _account = st.account;
         user = st.username;
@@ -294,9 +288,6 @@ class OnlineSession extends ChangeNotifier {
     notifyListeners();
     try {
       final st = await androidOnlineLogin(account, password);
-      _androidConfigured = st.configured;
-      _androidHub = st.hub;
-      _androidPin = st.pin;
       _account = st.account;
       user = st.username;
       return null;
@@ -320,9 +311,6 @@ class OnlineSession extends ChangeNotifier {
     notifyListeners();
     try {
       final st = await androidOnlineRegister(username, password, email);
-      _androidConfigured = st.configured;
-      _androidHub = st.hub;
-      _androidPin = st.pin;
       _account = st.account;
       user = st.username;
       return null;
@@ -375,7 +363,7 @@ class OnlineSession extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (!_androidConfigured || _androidHub.isEmpty) {
+    if (user == null || _account == null) {
       await androidRestore();
       if (generation != _generation) return;
     }
@@ -384,17 +372,28 @@ class OnlineSession extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (!_androidConfigured || _androidHub.isEmpty) {
-      error = t.up.onlineFileService;
+    final ({String hub, String pin}) route;
+    try {
+      route = await androidOnlineRoute();
+    } catch (e) {
+      if (generation != _generation) return;
+      if (e is PlatformException && (e.message ?? '').startsWith('unauthorized:')) {
+        user = null;
+        _account = null;
+        error = t.up.auth;
+      } else {
+        error = t.up.onlineFileService;
+      }
       notifyListeners();
       return;
     }
+    if (generation != _generation) return;
     final me = device();
     final safeAlias = sanitizeOnlineAlias(me.alias);
     final fp = me.fingerprint.toUpperCase();
     final rc = rustOnlineStart(
-      hub: _androidHub,
-      pin: _androidPin,
+      hub: route.hub,
+      pin: route.pin,
       name: safeAlias,
       fingerprint: fp,
       port: me.port,

@@ -12,9 +12,6 @@ import 'package:localsend_isolates/model/device.dart';
 const _channel = MethodChannel('org.localsend.localsend_app/localsend');
 
 typedef AndroidAccountStatus = ({
-  bool configured,
-  String hub,
-  String pin,
   bool loggedIn,
   int account,
   String username,
@@ -23,17 +20,20 @@ typedef AndroidAccountStatus = ({
 
 AndroidAccountStatus _parseStatus(Map<dynamic, dynamic>? raw) {
   if (raw == null) {
-    return (configured: false, hub: '', pin: '', loggedIn: false, account: 0, username: '', email: '');
+    return (loggedIn: false, account: 0, username: '', email: '');
   }
   return (
-    configured: raw['configured'] == true,
-    hub: (raw['hub'] as String?) ?? '',
-    pin: (raw['pin'] as String?) ?? '',
     loggedIn: raw['loggedIn'] == true,
     account: (raw['account'] as num?)?.toInt() ?? 0,
     username: (raw['username'] as String?) ?? '',
     email: (raw['email'] as String?) ?? '',
   );
+}
+
+Future<({String hub, String pin})> androidOnlineRoute() async {
+  final route = await _channel.invokeMapMethod<String, String>('onlineRoute');
+  if (route == null) throw StateError('Missing route');
+  return (hub: route['hub']!, pin: route['pin']!);
 }
 
 Future<AndroidAccountStatus> androidOnlineStatus() async {

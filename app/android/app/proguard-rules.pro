@@ -6,8 +6,8 @@
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
 
-# Keep localsendup native classes (MethodChannel, QuickTile, OnlineAccount)
--keep class org.localsend.localsend_app.** { *; }
+# Keep component and JNI entry points; allow R8 to optimize internal account code.
+-keep class !org.localsend.localsend_app.OnlineAccount*,!org.localsend.localsend_app.OnlineHttpException,!org.localsend.localsend_app.BuildConfig,org.localsend.localsend_app.** { *; }
 
 # Keep foreground task service referenced by AndroidManifest
 -keep class com.pravera.flutter_foreground_task.** { *; }

@@ -59,7 +59,7 @@ ISCC.exe .\support\scripts\localsendup_beta.iss
 
 ## Android 与 Windows 原生 USB 测试版
 
-Android ARM64 构建使用 JDK 17、SDK 36、NDK 27.3.13750724 和项目固定的 Flutter。按 Android 签名流程将密钥库保存在版本控制之外，在本地配置 `app/android/key.properties`。请妥善备份，后续升级需要相同签名。进入 app 执行 `flutter build apk --release --target-platform android-arm64 --build-name=1.0.5 --build-number=10015 --split-debug-info=build/symbols/android --no-pub`。
+Android ARM64 构建使用 JDK 17、SDK 36、NDK 27.3.13750724 和项目固定的 Flutter。按 Android 签名流程将密钥库保存在版本控制之外，在本地配置 `app/android/key.properties`。请妥善备份，后续升级需要相同签名。进入 app 执行 `flutter build apk --release --target-platform android-arm64 --build-name=1.0.5 --build-number=10017 --split-debug-info=build/symbols/android --no-pub`。
 
 USB 配件端点通过分帧把并发流送入应用内的双向 TLS 服务。只开放设备信息、测速、准备、上传与取消请求。访问网页和控制窗口的接口不会经 USB 暴露。握手和驱动条件详见[传输说明](../../README.md)。并发流与无效帧的回归测试可在项目根目录执行 `cargo test --locked -p rust_lib_localsend_app aoa::`，物理设备测试默认跳过。要验证物理连接，请在双方关闭 Wi-Fi 和 USB 网络共享后传输测试文件，逐端核对文件长度与 SHA-256。结束后重新插线验证 MTP。
 
@@ -88,3 +88,9 @@ node support/scripts/generate_icons.cjs
 1. 同步修改客户端版本、构建号和安装器版本。首个 Windows 测试版 `0.0.1+1` 按 `0.0.1-beta` 比较。后续预发布版本使用语义化版本，如 `0.0.3-beta.1`，并核对安装后客户端读取的版本。
 2. 完成构建和验证后，在 [Releases](https://github.com/leigedi1/localsendup/releases) 创建相应的版本。建议正式版使用 `v0.0.2`，测试版使用 `v0.0.3-beta.1` 并勾选预发布。上传匹配的安装包和 SHA-256 校验文件后再发布。
 3. 在应用的关于页点击检查更新。应用会从最近 100 个公开发布项中按版本号选择适用版本。草稿、无效标签和旧版本不会提示更新。发现新版后，点击「下载更新」可在应用内下载并核对 SHA-256。请先结束正在进行的传输，再点击「立即安装」。安装包文件名须为 `localsendup-<版本号>-windows-x64-setup.exe`，不含标签前缀 v。需要 GitHub 返回安装包的字节数和 SHA-256 摘要。
+
+### 安卓在线传输网关
+
+安卓端通过官网 HTTPS 网关访问账户和设备发现服务。首次从直连账户接口升级时请重新登录。启用在线传输后获取打洞节点、证书指纹和设备绑定的短期凭证，在线传输无需在 APK 中内置这些值。连接时客户端仍然可以看到节点地址。旧版桌面端继续由 Airhandup 提供服务。
+
+正式包构建完成后，使用 `python support/scripts/check_android_release.py <APK路径>` 检查解压后的内容。该检查只在本地读取未入库的旧连接参数进行对照，不参与客户端构建。请勿上传配置文件或带有真实地址的调试输出。
